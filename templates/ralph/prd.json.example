@@ -1,0 +1,49 @@
+{
+  "project": "MyApp",
+  "branchName": "ralph/feature-name",
+  "description": "Feature description - what this PRD implements",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Add database field",
+      "description": "As a developer, I need to store X so it persists.",
+      "acceptanceCriteria": [
+        "Add column to table with appropriate type",
+        "Migration runs successfully",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Display data in UI",
+      "description": "As a user, I want to see X at a glance.",
+      "acceptanceCriteria": [
+        "Component shows data from backend",
+        "Styling matches design system",
+        "Typecheck passes",
+        "Verify in browser"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Add edit capability",
+      "description": "As a user, I want to change X.",
+      "acceptanceCriteria": [
+        "Edit control in appropriate location",
+        "Saves immediately on change",
+        "UI updates without page refresh",
+        "Typecheck passes",
+        "Verify in browser"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

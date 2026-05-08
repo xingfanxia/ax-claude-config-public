@@ -1,0 +1,119 @@
+# Asset Index
+
+## Skills (30)
+
+- [big-task](skills/big-task/SKILL.md) — Engineering workflow router — picks direct / GSD-lite / full GSD based on RISK, not file count.
+- [design-md](skills/design-md/SKILL.md) — "Fetch a pre-made DESIGN.md from the awesome-design-md collection (66 brands).
+- [freeze](skills/freeze/SKILL.md) — "Lock file edits to a specific directory.
+- [Geek-skills-wechat-article-writer](skills/wechat-article-writer/SKILL.md) — | 通用微信公众号文章创作助手。主要面向企业官号 PR、品牌宣传、活动回顾、通用产品评测。当用户提供网站链接、文本素材或图像，需要为非个人 IP 的公众号产出规范长文时使用。 适用：企业宣传文案、品牌发布、活动回顾、社区 meetup 报道、官方产品介绍。 **不适用于个人 IP 深度长文** —— 卡兹克风格活人感叙事用 khazix-writer；晚点 LatePost 风格行业分析/公司拆解…
+- [gsd-ai-integration-phase](skills/gsd-ai-integration-phase/SKILL.md) — "Generate AI design contract (AI-SPEC.md) for phases that involve building AI systems — framework selection, implementation guidance from official docs, and evaluation strategy"
+- [gsd-analyze-dependencies](skills/gsd-analyze-dependencies/SKILL.md) — "Analyze phase dependencies and suggest Depends on entries for ROADMAP.md"
+- [gsd-autonomous](skills/gsd-autonomous/SKILL.md) — "Run all remaining phases autonomously — discuss→plan→execute per phase"
+- [gsd-code-review](skills/gsd-code-review/SKILL.md) — "Review source files changed during a phase for bugs, security issues, and code quality problems"
+- [gsd-code-review-fix](skills/gsd-code-review-fix/SKILL.md) — "Auto-fix issues found by code review in REVIEW.md.
+- [gsd-discuss-phase](skills/gsd-discuss-phase/SKILL.md) — "Gather phase context through adaptive questioning before planning.
+- [gsd-execute-phase](skills/gsd-execute-phase/SKILL.md) — "Execute all plans in a phase with wave-based parallelization"
+- [gsd-map-codebase](skills/gsd-map-codebase/SKILL.md) — "Analyze codebase with parallel mapper agents to produce .planning/codebase/ documents"
+- [gsd-new-project](skills/gsd-new-project/SKILL.md) — "Initialize a new project with deep context gathering and PROJECT.md"
+- [gsd-plan-phase](skills/gsd-plan-phase/SKILL.md) — "Create detailed phase plan (PLAN.md) with verification loop"
+- [gsd-pr-branch](skills/gsd-pr-branch/SKILL.md) — "Create a clean PR branch by filtering out .planning/ commits — ready for code review"
+- [gsd-progress](skills/gsd-progress/SKILL.md) — "Check project progress, show context, and route to next action (execute or plan).
+- [gsd-resume-work](skills/gsd-resume-work/SKILL.md) — "Resume work from previous session with full context restoration"
+- [gsd-scan](skills/gsd-scan/SKILL.md) — "Rapid codebase assessment — lightweight alternative to /gsd-map-codebase"
+- [gsd-session-report](skills/gsd-session-report/SKILL.md) — "Generate a session report with token usage estimates, work summary, and outcomes"
+- [gsd-ship](skills/gsd-ship/SKILL.md) — "Create PR, run review, and prepare for merge after verification passes"
+- [gws-calendar-agenda](skills/gws-calendar-agenda/SKILL.md) — "Google Calendar: Show upcoming events across all calendars."
+- [gws-calendar-insert](skills/gws-calendar-insert/SKILL.md) — "Google Calendar: Create a new event."
+- [gws-gmail-triage](skills/gws-gmail-triage/SKILL.md) — "Gmail: Show unread inbox summary (sender, subject, date)."
+- [huashu-design](skills/huashu-design/SKILL.md) — 花叔Design（Huashu-Design）——用HTML做高保真原型、交互Demo、幻灯片、动画、设计变体探索+设计方向顾问+专家评审的一体化设计能力。HTML是工具不是媒介，根据任务embody不同专家（UX设计师/动画师/幻灯片设计师/原型师），避免web design tropes。触发词：做原型、设计Demo、交互原型、HTML演示、动画Demo、设计变体、hi-fi设计、UI moc…
+- [investigate](skills/investigate/SKILL.md) — "Structured root-cause debugging with scope lock.
+- [notebooklm](skills/notebooklm/SKILL.md) — Complete API for Google NotebookLM - full programmatic access including features not in the web UI.
+- [notion-infographic](skills/notion-infographic/SKILL.md) — > 基于大纲自动研究并生成 Notion 手绘风格信息图组图的 Agent Pipeline。 用户只需提供主题大纲或关键词，skill 自动启动专家子 Agent 并行抓取信息， 主 Agent 负责规划任务板和验收成果，最终输出一组风格统一的 Notion 简笔画 信息图提示词（可直接用于 imageGen / DALL·E / Midjourney）。 触发场景："帮我做一组信息图"、"生成…
+- [security-review](skills/security-review/SKILL.md) — Use this skill when adding authentication, handling user input, working with secrets, creating API endpoints, or implementing payment/sensitive features.
+- [wandian-writer](skills/wandian-writer/SKILL.md) — | 晚点 LatePost 风格 ZH 深度长文 skill——冷静判断 + 数据先行 + 判断式 header + 段尾落点 + 类比有锚 + 不端一面之词。 适用场景：行业分析、公司/产品拆解、趋势观察、一线观察专栏、技术深度访谈、财务战略分析、新政策/新事件解读。需要理性、深度、数据支撑、平衡视角的 deep dive。 不适用：纯个人体验/活人感叙事（用 khazix-writer）、企业…
+- [web-search](skills/web-search/SKILL.md) — USE FOR web search.
+
+## Agents (51)
+
+- [architect](agents/architect.md) — Software architecture specialist for system design, scalability, and technical decision-making.
+- [build-error-resolver](agents/build-error-resolver.md) — Build and TypeScript error resolution specialist.
+- [code-refactorer](agents/code-refactorer.md) — Use this agent when you need to improve existing code structure, readability, or maintainability without changing functionality.
+- [code-reviewer](agents/code-reviewer.md) — Expert code review specialist.
+- [content-writer](agents/content-writer.md) — Use this agent when you need to create compelling, informative content that explains complex topics in simple terms.
+- [database-reviewer](agents/database-reviewer.md) — PostgreSQL database specialist for query optimization, schema design, security, and performance.
+- [doc-updater](agents/doc-updater.md) — Documentation and codemap specialist.
+- [e2e-runner](agents/e2e-runner.md) — End-to-end testing specialist using Vercel Agent Browser (preferred) with Playwright fallback.
+- [frontend-designer](agents/frontend-designer.md) — Use this agent when you need to convert design mockups, wireframes, or visual concepts into detailed technical specifications and implementation guides for frontend development.
+- [go-build-resolver](agents/go-build-resolver.md) — Go build, vet, and compilation error resolution specialist.
+- [go-reviewer](agents/go-reviewer.md) — Expert Go code reviewer specializing in idiomatic Go, concurrency patterns, error handling, and performance.
+- [gsd-advisor-researcher](agents/gsd-advisor-researcher.md) — Researches a single gray area decision and returns a structured comparison table with rationale.
+- [gsd-ai-researcher](agents/gsd-ai-researcher.md) — Researches a chosen AI framework's official docs to produce implementation-ready guidance — best practices, syntax, core patterns, and pitfalls distilled for the specific use case.
+- [gsd-assumptions-analyzer](agents/gsd-assumptions-analyzer.md) — Deeply analyzes codebase for a phase and returns structured assumptions with evidence.
+- [gsd-code-fixer](agents/gsd-code-fixer.md) — Applies fixes to code review findings from REVIEW.md.
+- [gsd-code-reviewer](agents/gsd-code-reviewer.md) — Reviews source files for bugs, security issues, and code quality problems.
+- [gsd-codebase-mapper](agents/gsd-codebase-mapper.md) — Explores codebase and writes structured analysis documents.
+- [gsd-debug-session-manager](agents/gsd-debug-session-manager.md) — Manages multi-cycle /gsd-debug checkpoint and continuation loop in isolated context.
+- [gsd-debugger](agents/gsd-debugger.md) — Investigates bugs using scientific method, manages debug sessions, handles checkpoints.
+- [gsd-doc-verifier](agents/gsd-doc-verifier.md) — Verifies factual claims in generated docs against the live codebase.
+- [gsd-doc-writer](agents/gsd-doc-writer.md) — Writes and updates project documentation.
+- [gsd-domain-researcher](agents/gsd-domain-researcher.md) — Researches the business domain and real-world application context of the AI system being built.
+- [gsd-eval-auditor](agents/gsd-eval-auditor.md) — Retroactive audit of an implemented AI phase's evaluation coverage.
+- [gsd-eval-planner](agents/gsd-eval-planner.md) — Designs a structured evaluation strategy for an AI phase.
+- [gsd-executor](agents/gsd-executor.md) — Executes GSD plans with atomic commits, deviation handling, checkpoint protocols, and state management.
+- [gsd-framework-selector](agents/gsd-framework-selector.md) — Presents an interactive decision matrix to surface the right AI/LLM framework for the user's specific use case.
+- [gsd-integration-checker](agents/gsd-integration-checker.md) — Verifies cross-phase integration and E2E flows.
+- [gsd-intel-updater](agents/gsd-intel-updater.md) — Analyzes codebase and writes structured intel files to .planning/intel/.
+- [gsd-nyquist-auditor](agents/gsd-nyquist-auditor.md) — Fills Nyquist validation gaps by generating tests and verifying coverage for phase requirements
+- [gsd-pattern-mapper](agents/gsd-pattern-mapper.md) — Analyzes codebase for existing patterns and produces PATTERNS.md mapping new files to closest analogs.
+- [gsd-phase-researcher](agents/gsd-phase-researcher.md) — Researches how to implement a phase before planning.
+- [gsd-plan-checker](agents/gsd-plan-checker.md) — Verifies plans will achieve phase goal before execution.
+- [gsd-planner](agents/gsd-planner.md) — Creates executable phase plans with task breakdown, dependency analysis, and goal-backward verification.
+- [gsd-project-researcher](agents/gsd-project-researcher.md) — Researches domain ecosystem before roadmap creation.
+- [gsd-research-synthesizer](agents/gsd-research-synthesizer.md) — Synthesizes research outputs from parallel researcher agents into SUMMARY.md.
+- [gsd-roadmapper](agents/gsd-roadmapper.md) — Creates project roadmaps with phase breakdown, requirement mapping, success criteria derivation, and coverage validation.
+- [gsd-security-auditor](agents/gsd-security-auditor.md) — Verifies threat mitigations from PLAN.md threat model exist in implemented code.
+- [gsd-ui-auditor](agents/gsd-ui-auditor.md) — Retroactive 6-pillar visual audit of implemented frontend code.
+- [gsd-ui-checker](agents/gsd-ui-checker.md) — Validates UI-SPEC.md design contracts against 6 quality dimensions.
+- [gsd-ui-researcher](agents/gsd-ui-researcher.md) — Produces UI-SPEC.md design contract for frontend phases.
+- [gsd-user-profiler](agents/gsd-user-profiler.md) — Analyzes extracted session messages across 8 behavioral dimensions to produce a scored developer profile with confidence levels and evidence.
+- [gsd-verifier](agents/gsd-verifier.md) — Verifies phase goal achievement through goal-backward analysis.
+- [planner](agents/planner.md) — Expert planning specialist for complex features and refactoring.
+- [prd-writer](agents/prd-writer.md) — Use this agent when you need to create a comprehensive Product Requirements Document (PRD) for a software project or feature.
+- [project-task-planner](agents/project-task-planner.md) — Use this agent when you need to create a comprehensive development task list from a Product Requirements Document (PRD).
+- [python-reviewer](agents/python-reviewer.md) — Expert Python code reviewer specializing in PEP 8 compliance, Pythonic idioms, type hints, security, and performance.
+- [refactor-cleaner](agents/refactor-cleaner.md) — Dead code cleanup and consolidation specialist.
+- [security-auditor](agents/security-auditor.md) — Use this agent when you need to perform a comprehensive security audit of a codebase, identify vulnerabilities, and generate a detailed security report with actionable remediation steps.
+- [security-reviewer](agents/security-reviewer.md) — Security vulnerability detection and remediation specialist.
+- [tdd-guide](agents/tdd-guide.md) — Test-Driven Development specialist enforcing write-tests-first methodology.
+- [vibe-coding-coach](agents/vibe-coding-coach.md) — Use this agent when users want to build applications through conversation, focusing on the vision and feel of their app rather than technical implementation details.
+
+## Commands (28)
+
+- [browser](commands/browser.md) — Web browsing toolkit — Jina Reader for markdown extraction, Browserless for JS-rendered HTML, and agent-browser for interactive automation.
+- [deep-research](commands/deep-research.md) — "验证型调研：多Agent并行、交叉验证（Tier 1-4信源分级）、可追溯的决策调研。适用于：需做决策的调研（该选A还是B、X靠不靠谱、evaluate）。想从零了解一个东西的全貌用 /hv-analysis。"
+- [design-consultation](commands/design-consultation.md) — "Create a complete design system through structured consultation: typography, colors, spacing, motion, layout.
+- [e2e](commands/e2e.md) — Generate and run end-to-end tests with Playwright.
+- [eureka](commands/eureka.md) — "Capture technical breakthroughs and transform them into actionable, reusable documentation"
+- [go-build](commands/go-build.md) — Fix Go build errors, go vet warnings, and linter issues incrementally.
+- [go-review](commands/go-review.md) — Comprehensive Go code review for idiomatic patterns, concurrency safety, error handling, and security.
+- [go-test](commands/go-test.md) — Enforce TDD workflow for Go.
+- [nanobanana](commands/nanobanana.md) — | Generate AI images using Nano Banana Pro (Gemini 3 Pro Image) or Nano Banana 2 (Gemini 3.1 Flash Image) API.
+- [photoshoot](commands/photoshoot.md) — | Generate influencer-style photo sets (网红照生成器) from user-provided reference images using Gemini 3 Pro or Gemini 3.1 Flash Image (Nano Banana 2).
+- [plan](commands/plan.md) — Restate requirements, assess risks, and create step-by-step implementation plan.
+- [plan-ceo-review](commands/plan-ceo-review.md) — CEO/founder-mode strategic plan review with four scope modes (Expansion, Selective Expansion, Hold Scope, Reduction).
+- [plan-design-review](commands/plan-design-review.md) — "Design completeness review for implementation plans.
+- [publish-public](commands/publish-public.md) — Sync ~/.claude to the public mirror at github.com/<user>/ax-claude-config-public.
+- [python-review](commands/python-review.md) — Comprehensive Python code review for PEP 8 compliance, type hints, security, and Pythonic idioms.
+- [ralph](commands/ralph.md) — "Start the Ralph autonomous agent loop to implement all user stories from a PRD.
+- [reflection](commands/reflection.md) — Analyze and improve Claude Code instructions
+- [reflection-harder](commands/reflection-harder.md) — Comprehensive session analysis and learning capture
+- [retro](commands/retro.md) — "Engineering retrospective from git history.
+- [setup-pm](commands/setup-pm.md) — Configure your preferred package manager (npm/pnpm/yarn/bun)
+- [ship](commands/ship.md) — "Ship workflow: merge base, run tests, coverage audit, multi-pass review, version bump, changelog, bisectable commits, PR creation.
+- [skill-create](commands/skill-create.md) — Analyze local git history to extract coding patterns and generate SKILL.md files.
+- [sync](commands/sync.md) — "End-of-session knowledge sync.
+- [tdd](commands/tdd.md) — Enforce test-driven development workflow.
+- [think-harder](commands/think-harder.md) — Enhanced analytical thinking for complex problems
+- [think-ultra](commands/think-ultra.md) — Ultra-comprehensive analytical thinking for the most complex problems
+- [transcribe](commands/transcribe.md) — | Transcribe audio files using Google Gemini 3 Flash.
+- [translate](commands/translate.md) — Translate texts to Chinese

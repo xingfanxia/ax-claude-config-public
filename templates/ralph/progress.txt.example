@@ -1,0 +1,28 @@
+# Ralph Progress Log
+Started: 2024-01-15 10:00:00
+
+## Codebase Patterns
+<!-- Add reusable patterns here as you discover them -->
+- Example: Use `sql<number>` template for aggregations
+- Example: Always use `IF NOT EXISTS` for migrations
+- Example: Export types from actions.ts for UI components
+
+---
+
+## 2024-01-15 10:05 - US-001
+- Added priority column to tasks table
+- Files changed: schema.ts, migrations/001_add_priority.ts
+- **Learnings for future iterations:**
+  - This codebase uses drizzle ORM for database
+  - Migrations auto-run on dev server start
+  - Types are generated from schema.ts
+---
+
+## 2024-01-15 10:15 - US-002
+- Added priority badge component to task cards
+- Files changed: components/TaskCard.tsx, components/PriorityBadge.tsx
+- **Learnings for future iterations:**
+  - Badge colors defined in tailwind.config.js
+  - Reuse existing Badge component from ui/badge.tsx
+  - Task type is in types/task.ts
+---

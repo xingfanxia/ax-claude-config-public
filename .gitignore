@@ -1,0 +1,126 @@
+# macOS
+.DS_Store
+
+# Conversation transcripts and per-session state (only memory/ stays tracked under projects/)
+projects/**/*.jsonl
+projects/**/tool-results/
+projects/**/cache/
+# Session UUID directories (named like 22a63dc0-1602-4d35-...)
+projects/**/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-*/
+
+# Workspaces / scratch
+plans/
+# Superpowers skill plans (docs/superpowers/plans/) should be tracked
+!docs/superpowers/plans/
+!docs/superpowers/plans/**
+.recent-tool-calls.json
+.research-phase-state.json
+.claude/
+
+# Cron logs
+cron/*.log
+
+# Settings auto-backups (Claude Code rotates these)
+settings.json.backup
+settings.json.backup.*
+settings.json.bak
+settings.json.bak.*
+settings.json.orig
+settings.json.bak-*
+settings.json.backup-*
+
+# Plugin cache and runtime state (regenerable)
+plugins/cache/
+plugins/data/
+plugins/blocklist.json
+plugins/install-counts-cache.json
+plugins/installed_plugins.json.backup-*
+plugins/installed_plugins.json.bak-*
+
+# Marketplace clones (regenerable)
+plugins/marketplaces/
+
+# Downloaded plugin packages (these have their own repos)
+plugins/ciphey/
+plugins/converter/
+plugins/nanobanana/
+plugins/pake/
+plugins/pdf-scroll/
+plugins/rpi-agents/
+plugins/transcribe/
+plugins/xiaoyuzhou/
+plugins/yt-dlp/
+
+# Old transcript exports
+2026-*-*.txt
+
+# Backup tarballs
+*.tar.gz
+
+# Ephemeral state
+history.jsonl
+mcp-needs-auth-cache.json
+paste-cache/
+shell-snapshots/
+file-history/
+ide/
+logs/
+debug/
+backup-*/
+backups/
+cache/
+
+# Plugin runtime state (machine-specific; each machine should regenerate)
+plugins/installed_plugins.json
+plugins/known_marketplaces.json
+
+# Auto-memory locks
+**/.consolidate-lock
+
+# Per-session security warning state (one per UUID)
+security_warnings_state_*.json
+
+# Python bytecode
+**/__pycache__/
+*.pyc
+
+# Per-project ephemeral agents (not user-authored)
+projects/**/agents/
+
+# === SECRETS — never commit ===
+# Local settings overlays (often contain API keys)
+settings.local.json
+**/settings.local.json
+
+# Memory entries flagged as containing credentials
+**/*creds*
+**/*credentials*
+**/*password*
+**/*secrets*
+**/reference_*creds*
+**/reference_*api_key*
+**/reference_*token*
+
+# === Other ephemeral / large state ===
+# Skill assets (large binaries — keep skill source, drop bundled images)
+skills/**/assets/
+
+# Per-session/per-machine state directories
+session-env/
+sessions/
+statsig/
+tasks/
+teams/
+telemetry/
+todos/
+tools/
+usage-data/
+
+# Cache files
+stats-cache.json
+usage-cache.json
+
+# Vercel plugin per-machine state
+vercel-plugin-device-id
+vercel-plugin-telemetry-preference
+version_check_cache
