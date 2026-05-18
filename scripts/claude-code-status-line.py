@@ -41,6 +41,62 @@ def fmt_cost(usd):
         return f"${usd:.3f}"
     return f"${usd:.2f}"
 
+def compute_session_totals(transcript_path, session_id):
+    """Sum cumulative input/cached/output tokens from JSONL transcript.
+
+    Claude Code v2.1.132+ made `context_window.total_input_tokens` and
+    `total_output_tokens` per-turn snapshots (not session cumulative), so we
+    must aggregate from the transcript ourselves. Cached by (size, mtime).
+    Returns {"input": N, "cached": N, "output": N} or None on failure.
+    """
+    if not transcript_path or not os.path.exists(transcript_path):
+        return None
+    try:
+        st = os.stat(transcript_path)
+        size, mtime = st.st_size, st.st_mtime_ns
+    except Exception:
+        return None
+
+    safe_id = "".join(c for c in (session_id or "unknown") if c.isalnum() or c in "-_")
+    cache_path = os.path.join("/tmp", f"claude-tokens-{safe_id}.json")
+    try:
+        if os.path.exists(cache_path):
+            with open(cache_path) as f:
+                cached = json.load(f)
+            if cached.get("size") == size and cached.get("mtime") == mtime:
+                return cached["totals"]
+    except Exception:
+        pass
+
+    totals = {"input": 0, "cached": 0, "output": 0}
+    try:
+        with open(transcript_path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except Exception:
+                    continue
+                if entry.get("type") != "assistant":
+                    continue
+                usage = (entry.get("message") or {}).get("usage") or {}
+                totals["input"] += int(usage.get("input_tokens") or 0)
+                totals["cached"] += int(usage.get("cache_creation_input_tokens") or 0) \
+                    + int(usage.get("cache_read_input_tokens") or 0)
+                totals["output"] += int(usage.get("output_tokens") or 0)
+    except Exception:
+        return None
+
+    try:
+        with open(cache_path, "w") as f:
+            json.dump({"size": size, "mtime": mtime, "totals": totals}, f)
+    except Exception:
+        pass
+
+    return totals
+
 def fmt_reset(resets_at):
     """Format epoch reset time as relative: 'now', '47m', '5h12m', '4d13h'."""
     if resets_at is None:
@@ -85,22 +141,22 @@ if remaining is not None:
     except Exception:
         pass
 
-# ── Token metrics ────────────────────────────────────────────────────
-ctx_window = data.get("context_window", {})
-current_usage = ctx_window.get("current_usage", {})
-total_in = ctx_window.get("total_input_tokens", 0)
-total_out = ctx_window.get("total_output_tokens", 0)
-cache_read = current_usage.get("cache_read_input_tokens", 0)
-cache_create = current_usage.get("cache_creation_input_tokens", 0)
-cached = cache_read + cache_create
-
 # ── Cost & duration ──────────────────────────────────────────────────
 cost_data = data.get("cost", {})
 session_cost = cost_data.get("total_cost_usd", 0)
 session_duration = cost_data.get("total_duration_ms", 0)
 api_duration = cost_data.get("total_api_duration_ms", 0)
 
-# ── Token speed ──────────────────────────────────────────────────────
+# ── Token metrics (cumulative, parsed from transcript) ───────────────
+# v2.1.132+ made context_window.total_* per-turn snapshots, so aggregate
+# session-cumulative tokens directly from the JSONL transcript.
+transcript_path = data.get("transcript_path", "")
+session_totals = compute_session_totals(transcript_path, session_id) or {}
+total_in = session_totals.get("input", 0)
+cached = session_totals.get("cached", 0)
+total_out = session_totals.get("output", 0)
+
+# ── Token speed (cumulative output / cumulative API time) ────────────
 out_speed = 0
 if api_duration and total_out:
     out_speed = total_out / (api_duration / 1000)  # tokens/sec
