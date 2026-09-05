@@ -1,57 +1,43 @@
 ---
 name: freeze
-description: "Lock file edits to a specific directory. Prevents accidental edits outside the designated scope. Use during focused refactoring, debugging, or when working on a specific module. Triggers: freeze, lock scope, restrict edits, scope lock."
+description: Restrict agent edits to a user-specified directory for the current session. Use when the user asks to freeze or lock edit scope.
 ---
 
-# Freeze Mode — Directory-Scoped Edit Restriction
+# Freeze
 
-Adapted from gstack's /freeze. Prevents scope creep by locking edits to a single directory.
+Adapted from gstack's /freeze.
+
+Apply the user's requested edit boundary. This is an instruction-level
+restriction, not an operating-system sandbox.
 
 ## Activation
 
-When this skill is loaded:
+Activate only when the user requests a scope lock, not when this file is read
+for an audit. Reuse a directory already specified in the request; ask only when
+the target is missing or ambiguous. Resolve its real path and state the active
+boundary once.
 
-1. Ask the user: **"Which directory should I restrict edits to?"**
-   - Accept a relative or absolute path
-   - Resolve to absolute path
-   - Confirm: **"Freeze active. Edits restricted to `<absolute-path>/`. Read/search tools unaffected."**
+## Scope
 
-2. Store the freeze directory mentally for this session.
+Before any mutation, resolve the target through symlinks and check that it is
+inside the allowed directory at a path-component boundary. For a new file,
+resolve the nearest existing ancestor before checking the destination.
 
-## Enforcement Rules
+Apply the boundary to file tools, shell writes, generated output, and delegated
+writers. Reading outside it is allowed unless another permission restricts
+reads. Tests and instruction files follow the same edit boundary; do not invent
+an exception because they support the frozen module.
 
-Before using **Edit**, **Write**, or **MultiEdit** on any file:
+If an edit is outside scope, finish useful in-scope work and identify the exact
+needed extension. The user can authorize that extension or remove the lock;
+no particular slash command or confirmation phrase is required. A task request
+that does not clearly change the lock does not silently expand it.
 
-1. Resolve the target file's absolute path
-2. Check if it starts with the frozen directory path (with trailing `/`)
-3. If **outside** the frozen directory: **REFUSE** the edit
+## End or change the lock
 
-### Response When Blocked
+An explicit unfreeze/unlock request removes the edit restriction. An explicit
+new scope replaces the prior one. The lock is session-scoped; if using guard,
+unfreezing leaves its careful component active.
 
-```
-BLOCKED: Edit to [file_path] is outside the freeze boundary.
-
-Freeze directory: [frozen_dir]
-Requested file:   [file_path]
-
-To edit this file, run /unfreeze first, or ask me to update the freeze directory.
-```
-
-### What's NOT Affected
-
-These tools work normally regardless of freeze:
-- **Read**, **Glob**, **Grep** — reading/searching is always allowed
-- **Bash** — shell commands are not restricted (use `/careful` for that)
-- **Agent/Task** — subagent operations are unrestricted
-
-## Special Cases
-
-- **Creating new files** (Write): blocked if outside freeze directory
-- **CLAUDE.md or settings.json**: blocked if outside freeze directory (no exceptions)
-- **Test files**: if the test directory is outside freeze scope, warn but allow if the test directly covers frozen code
-
-## Deactivation
-
-- Run `/unfreeze` to remove the restriction
-- End the session (freeze is session-scoped)
-- Ask to change the freeze directory (replaces the current one)
+State the resulting boundary or that it has been lifted. Do not claim technical
+enforcement beyond what the actual harness provides.

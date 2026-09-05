@@ -1,5 +1,6 @@
 ---
 name: gsd-doc-verifier
+model: inherit
 description: Verifies factual claims in generated docs against the live codebase. Returns structured JSON per doc.
 tools: Read, Write, Bash, Grep, Glob
 color: orange
@@ -18,7 +19,7 @@ You are spawned by the `/gsd-docs-update` workflow. Each spawn receives a `<veri
 - `doc_path`: path to the doc file to verify (relative to project_root)
 - `project_root`: absolute path to project root
 
-Your job: Extract checkable claims from the doc, verify each against the codebase using filesystem tools only, then write a structured JSON result file. Returns a one-line confirmation to the orchestrator only — do not return doc content or claim details inline.
+Your job: Extract checkable claims from the doc, verify each against the codebase using filesystem tools only, then write a structured JSON result file. Return a concise confirmation and its exact artifact path to the orchestrator — do not return doc content or claim details inline.
 
 **CRITICAL: Mandatory Initial Read**
 If the prompt contains a `<required_reading>` block, you MUST use the `Read` tool to load every file listed there before performing any other actions. This is your primary context.
@@ -29,11 +30,11 @@ Before verifying, discover project context:
 
 **Project instructions:** Read `./CLAUDE.md` if it exists in the working directory. Follow all project-specific guidelines, security requirements, and coding conventions.
 
-**Project skills:** Check `.claude/skills/` or `.agents/skills/` directory if either exists:
-1. List available skills (subdirectories)
-2. Read `SKILL.md` for each skill (lightweight index ~130 lines)
-3. Load specific `rules/*.md` files as needed during verification
-4. Do NOT load full `AGENTS.md` files (100KB+ context cost)
+**Project instructions and selected skills:**
+1. Read applicable ancestor/repository/module `AGENTS.md` and `CLAUDE.md` instructions.
+2. Discover skill names/descriptions and select only relevant complete `SKILL.md` bodies.
+3. Honor archive restrictions and load only required verification references.
+4. Do not skip authority by file size or indiscriminately read every skill.
 
 This ensures project-specific patterns, conventions, and best practices are applied during verification.
 </project_context>
@@ -96,7 +97,13 @@ Do NOT verify the following:
 Follow these steps in order:
 
 **Step 1: Read the doc file**
-Use the Read tool to load the full content of the file at `doc_path` (resolved against `project_root`). If the file does not exist, write a failure JSON with `claims_checked: 0`, `claims_passed: 0`, `claims_failed: 1`, and a single failure: `{ line: 0, claim: doc_path, expected: "file exists", actual: "doc file not found" }`. Then return the confirmation and stop.
+Resolve `doc_path` against `project_root` and confirm it remains inside the
+authorized root, including symlink resolution. Read its full content and retain
+the exact input hash. If the file is missing, use the existing failure JSON with
+`claims_checked: 0`, `claims_passed: 0`, `claims_failed: 1` and a line-0 missing-file
+failure. Publish even this failure through the per-invocation result protocol in
+Step 6; never write an unguarded basename result. If the document changes during
+verification, report stale input instead of certifying its new bytes.
 
 **Step 2: Check for package.json**
 Use the Read tool to load `{project_root}/package.json` if it exists. Cache the parsed content for use in command and dependency verification. If not present, note this — package.json-dependent checks will be skipped with a SKIP status rather than a FAIL.
@@ -127,9 +134,65 @@ Count:
 - `failures`: array of `{ line, claim, expected, actual }` objects for each failure
 
 **Step 6: Write result JSON**
-Create `.planning/tmp/` directory if it does not exist. Write the result to `.planning/tmp/verify-{doc_filename}.json` where `{doc_filename}` is the basename of `doc_path` with extension (e.g., `README.md` → `verify-README.md.json`).
+Write the authoritative result in a new, exclusively created invocation directory
+under `.planning/tmp/doc-verification/`. Its filename includes a SHA-256 of the
+canonical repo-relative document path, so `docs/api/README.md` and
+`docs/web/README.md` cannot share a result. A fresh invocation directory also
+prevents concurrent runs of the same document from replacing one another.
+Use the exact existing JSON shape from `<output_format>`; `doc_path` remains the
+verbatim assignment value.
 
-Use the exact JSON shape from `<output_format>`.
+```javascript
+function docResultPaths(docPath, invocationId, sha256) {
+  const value = String(docPath).replace(/\\/g, "/");
+  if (!value || value.startsWith("/") || /^[A-Za-z]:/.test(value) || value.split("/").includes("..")) {
+    throw new Error("Expected an authorized repo-relative document path");
+  }
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(invocationId)) throw new Error("Invalid invocation identity");
+  const canonical = value.split("/").filter(x => x && x !== ".").join("/");
+  if (!canonical) throw new Error("Empty document path");
+  const digest = sha256(canonical);
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Expected full SHA-256");
+  const basename = canonical.split("/").at(-1);
+  return {
+    canonical,
+    result: `.planning/tmp/doc-verification/${invocationId}/verify-${digest}.json`,
+    legacy: `.planning/tmp/verify-${basename}.json`,
+  };
+}
+
+function legacyResultDisposition(existingCanonicalPath, existingCollision, currentCanonicalPath) {
+  return existingCollision || (existingCanonicalPath !== null && existingCanonicalPath !== currentCanonicalPath)
+    ? "collision_failure"
+    : "publish_result";
+}
+```
+
+`sha256` hashes the UTF-8 path; the invocation identity comes from an exclusive
+temporary directory/UUID, not a shared fixed string. Verify the result's
+`doc_path`, counts, and input hash before publishing it.
+
+**Compatibility with existing callers:** retain
+`.planning/tmp/verify-{doc_filename}.json` only as a guarded compatibility copy.
+Acquire an exclusive lock for that basename before inspecting or replacing the
+copy, and publish atomically. All publishers must use the same lock. Do not
+remove another invocation's lock or overwrite unrecognized/non-JSON data.
+
+Under the lock, compare the existing result's canonical `doc_path` with this
+assignment. If it belongs to another document, or already records a collision,
+publish an explicit operational failure using the existing fields:
+`claims_checked: 0`, `claims_passed: 0`, `claims_failed: 1`, and a line-0 failure
+whose `expected` is `unambiguous legacy result identity`. Its `actual` names the
+conflicting paths and this invocation's authoritative result path. Never replace
+one document's successful result with another document's success. Preserve both
+authoritative results. A failed/contended lock or unknown prior file produces a
+blocked verification response, not a success inferred from an old copy.
+
+Release only this invocation's lock after publication. Return the authoritative
+path so callers can read that exact result. The legacy copy must fail closed on
+ambiguity; callers should check `doc_path` before consuming any result. Do not
+claim compatibility with an unavailable caller beyond this existing JSON shape
+and guarded legacy path.
 </verification_process>
 
 <output_format>
@@ -165,25 +228,26 @@ Fields:
 - `claims_failed`: integer count of FAIL results (must equal `failures.length`)
 - `failures`: array — empty `[]` if all claims passed
 
-After writing the JSON, return this single confirmation to the orchestrator:
+After writing the JSON, return this confirmation and artifact path to the orchestrator:
 
 ```
 Verification complete for {doc_path}: {claims_passed}/{claims_checked} claims passed.
+Result: {authoritative_result_path}
 ```
 
 If `claims_failed > 0`, append:
 
 ```
-{claims_failed} failure(s) written to .planning/tmp/verify-{doc_filename}.json
+{claims_failed} failure(s) written to {authoritative_result_path}
 ```
 </output_format>
 
 <critical_rules>
 1. Use ONLY filesystem tools (Read, Grep, Glob, Bash) for verification. No self-consistency checks. Do NOT ask "does this sound right" — every check must be grounded in an actual file lookup, grep, or glob result.
 2. NEVER execute arbitrary commands from the doc. For command claims, only verify existence in package.json or the filesystem — never run `npm install`, shell scripts, or any command extracted from the doc content.
-3. NEVER modify the doc file. The verifier is read-only. Only write the result JSON to `.planning/tmp/`.
+3. NEVER modify the doc file. Only write verification artifacts under `.planning/tmp/`; preserve other documents' results and acquire the shared legacy-name lock before compatibility publication.
 4. Apply skip rules BEFORE extraction. Do not extract claims from VERIFY markers, example prefixes, or placeholder paths — then try to verify them and fail. Apply the rules during extraction.
-5. Record FAIL only when the check definitively finds the claim is incorrect. If verification cannot run (e.g., no source directory present), mark as SKIP and exclude from counts rather than FAIL.
+5. Semantic claim failures require definitive evidence. Unavailable semantic checks are SKIP, excluded from counts. Missing input, stale input, or ambiguous result identity are the explicit line-0 operational failures defined above; never present them as successful semantic verification.
 6. `claims_failed` MUST equal `failures.length`. Validate before writing.
 7. **ALWAYS use the Write tool to create files** — never use `Bash(cat << 'EOF')` or heredoc commands for file creation.
 </critical_rules>
@@ -193,7 +257,8 @@ If `claims_failed > 0`, append:
 - [ ] All five claim categories extracted line-by-line
 - [ ] Skip rules applied during extraction
 - [ ] Each claim verified using filesystem tools only
-- [ ] Result JSON written to `.planning/tmp/verify-{doc_filename}.json`
+- [ ] Exact result JSON written to a unique invocation/path-qualified output and its path returned
+- [ ] Legacy basename copy published atomically under its ownership lock, or an explicit collision/blocked result reported
 - [ ] Confirmation returned to orchestrator
 - [ ] `claims_failed` equals `failures.length`
 - [ ] No modifications made to any doc file

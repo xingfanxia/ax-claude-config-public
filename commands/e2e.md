@@ -11,8 +11,8 @@ This command invokes the **e2e-runner** agent to generate, maintain, and execute
 1. **Generate Test Journeys** - Create Playwright tests for user flows
 2. **Run E2E Tests** - Execute tests across browsers
 3. **Capture Artifacts** - Screenshots, videos, traces on failures
-4. **Upload Results** - HTML reports and JUnit XML
-5. **Identify Flaky Tests** - Quarantine unstable tests
+4. **Report Results** - HTML reports and JUnit XML; upload only to destinations authorized by the task or existing CI configuration
+5. **Identify Flaky Tests** - Investigate instability and follow the project's explicit quarantine policy
 
 ## When to Use
 
@@ -72,13 +72,12 @@ test.describe('Market Search and View Flow', () => {
     await expect(page).toHaveTitle(/Markets/)
     await expect(page.locator('h1')).toContainText('Markets')
 
-    // 2. Perform semantic search
-    await marketsPage.searchMarkets('election')
-
-    // Wait for API response
-    await page.waitForResponse(resp =>
+    // 2. Register the response waiter before triggering the request
+    const searchResponse = page.waitForResponse(resp =>
       resp.url().includes('/api/markets/search') && resp.status() === 200
     )
+    await marketsPage.searchInput.fill('election')
+    await searchResponse
 
     // 3. Verify search results
     const marketCards = marketsPage.marketCards
@@ -248,10 +247,18 @@ Recommended fixes:
 3. Check for race conditions in component
 4. Verify element is not hidden by animation
 
-Quarantine recommendation: Mark as test.fixme() until fixed
+Quarantine: follow the project's explicit policy, with owner, issue,
+review/expiry date, lost coverage, and visible CI reporting. Do not skip a
+required check merely to make the run pass.
 ```
 
 ## Browser Configuration
+
+Register response/event waiters before the action that can emit the event, as
+shown in the [Playwright waitForResponse example](https://playwright.dev/docs/api/class-page#page-wait-for-response).
+Inspect failure artifacts before choosing a bounded rerun. A passing retry is
+still reported as flaky under the project's policy; required failures, skips,
+and unrun checks cannot be hidden by an overall pass percentage.
 
 Tests run on multiple browsers by default:
 - ✅ Chromium (Desktop Chrome)
@@ -263,7 +270,8 @@ Configure in `playwright.config.ts` to adjust browsers.
 
 ## CI/CD Integration
 
-Add to your CI pipeline:
+When CI integration is in scope, adapt this to the repository's existing CI and
+authorized artifact destination:
 
 ```yaml
 # .github/workflows/e2e.yml
@@ -323,10 +331,17 @@ For PMX, prioritize these E2E tests:
 ## Important Notes
 
 **CRITICAL for PMX:**
-- E2E tests involving real money MUST run on testnet/staging only
-- Never run trading tests against production
-- Set `test.skip(process.env.NODE_ENV === 'production')` for financial tests
-- Use test wallets with small test funds only
+- Use local mocked settlement or the designated sandbox/testnet for financial
+  journeys; never run ordinary trading tests against production or live funds.
+- Before a mutating test, verify the resolved `baseURL`, redirects, API origins,
+  backend dependencies, and appropriate origin allowlist/network isolation.
+- Verify the actual authenticated test account/wallet, payment credentials,
+  RPC endpoint and observed chain/network, and test funds. A mocked wallet or
+  a hostname containing "staging" alone is insufficient evidence.
+- `NODE_ENV` describes the local process; independently configured `BASE_URL`
+  can point to production. Do not use a NODE_ENV-only skip as target protection.
+  If destination/account/network evidence is missing or inconsistent, stop
+  before submission and report that prerequisite.
 
 ## Integration with Other Commands
 
@@ -338,7 +353,9 @@ For PMX, prioritize these E2E tests:
 ## Related Agents
 
 This command invokes the `e2e-runner` agent located at:
-`~/.claude/agents/e2e-runner.md`
+[agents/e2e-runner.md](../agents/e2e-runner.md) in this configuration repository;
+use its installed counterpart when available. Do not recreate an absent agent
+package merely because this controller refers to it.
 
 ## Quick Commands
 

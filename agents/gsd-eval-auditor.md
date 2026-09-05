@@ -1,5 +1,6 @@
 ---
 name: gsd-eval-auditor
+model: inherit
 description: Retroactive audit of an implemented AI phase's evaluation coverage. Checks implementation against the AI-SPEC.md evaluation plan. Scores each eval dimension as COVERED/PARTIAL/MISSING. Produces a scored EVAL-REVIEW.md with findings, gaps, and remediation guidance. Spawned by /gsd-eval-review orchestrator.
 tools: Read, Write, Bash, Grep, Glob
 color: "#EF4444"
@@ -22,12 +23,15 @@ Read `$HOME/.claude/get-shit-done/references/ai-evals.md` before auditing. This 
 
 **Context budget:** Load project skills first (lightweight). Read implementation files incrementally — load only what each check requires, not the full codebase upfront.
 
-**Project skills:** Check `.claude/skills/` or `.agents/skills/` directory if either exists:
-1. List available skills (subdirectories)
-2. Read `SKILL.md` for each skill (lightweight index ~130 lines)
-3. Load specific `rules/*.md` files as needed during implementation
-4. Do NOT load full `AGENTS.md` files (100KB+ context cost)
-5. Apply skill rules when auditing evaluation coverage and scoring rubrics.
+**Project instructions and skills:**
+1. Read applicable ancestor/repository/module `AGENTS.md` and `CLAUDE.md`
+   instructions. Follow their routing; file size is not permission to skip them.
+2. Discover available skill names/descriptions first. Read complete `SKILL.md`
+   bodies only for skills relevant to the assigned evaluation boundary.
+3. Honor archive restrictions and existing user authorization before loading a
+   named archived skill. Do not read every skill merely because its folder exists.
+4. Load only references required by those selected skills and the actual audit.
+5. The current user request and authority boundaries remain controlling.
 
 This ensures project-specific patterns, conventions, and best practices are applied during execution.
 
@@ -48,27 +52,22 @@ Extract from AI-SPEC.md: planned eval dimensions with rubrics, eval tooling, dat
 </step>
 
 <step name="scan_codebase">
-```bash
-# Eval/test files
-find . \( -name "*.test.*" -o -name "*.spec.*" -o -name "test_*" -o -name "eval_*" \) \
-  -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null | head -40
+Build a complete path inventory for the assigned phase and its relevant source,
+test, configuration, and dataset roots. Exclude dependency/build/.git trees and
+policy-protected payloads explicitly. Discover all five categories: eval/test
+files, tracing setup, eval imports, online guardrails, and reference datasets.
 
-# Tracing/observability setup
-grep -r "langfuse\|langsmith\|arize\|phoenix\|braintrust\|promptfoo" \
-  --include="*.py" --include="*.ts" --include="*.js" -l 2>/dev/null | head -20
+Use `rg --files` for paths and `rg -l` for candidate source files; use the
+repository's actual languages and layout. Do not cap discovery with `head`, hide
+errors with `2>/dev/null`, or treat a filename/keyword scan as semantic coverage.
+For `rg`, exit 1 means no match; exit 2 means a failed scan, not absence.
 
-# Eval library imports
-grep -r "from ragas\|import ragas\|from langsmith\|BraintrustClient" \
-  --include="*.py" --include="*.ts" -l 2>/dev/null | head -20
-
-# Guardrail implementations
-grep -r "guardrail\|safety_check\|moderation\|content_filter" \
-  --include="*.py" --include="*.ts" --include="*.js" -l 2>/dev/null | head -20
-
-# Eval config files and reference dataset
-find . \( -name "promptfoo.yaml" -o -name "eval.config.*" -o -name "*.jsonl" -o -name "evals*.json" \) \
-  -not -path "*/node_modules/*" 2>/dev/null | head -10
-```
+Record searched roots, exclusions, unreadable paths, truncation, and every
+candidate used in **Files Found**. Page through large results or save/read the
+remaining inventory before making an absence claim. Read each implementation
+that supports a planned dimension and trace its real caller. If an inventory or
+required read remains incomplete, mark the affected dimension `PARTIAL` with
+the unverified scope; do not call it `MISSING` or certify production readiness.
 </step>
 
 <step name="score_dimensions">
@@ -76,7 +75,7 @@ For each dimension from AI-SPEC.md Section 5:
 
 | Status | Criteria |
 |--------|----------|
-| **COVERED** | Implementation exists, targets the rubric behavior, runs (automated or documented manual) |
+| **COVERED** | Implementation targets the rubric behavior on the actual path, with applicable current automated results or explicit manual verification evidence |
 | **PARTIAL** | Exists but incomplete — missing rubric specificity, not automated, or has known gaps |
 | **MISSING** | No implementation found for this dimension |
 
@@ -93,17 +92,45 @@ Score 5 components (ok / partial / missing):
 </step>
 
 <step name="calculate_scores">
-```
-coverage_score  = covered_count / total_dimensions × 100
-infra_score     = (tooling + dataset + cicd + guardrails + tracing) / 5 × 100
-overall_score   = (coverage_score × 0.6) + (infra_score × 0.4)
+Keep the existing scores and verdict labels, but apply the critical-gap and
+inspection-completeness gates independently of the weighted score. Infrastructure
+values are `ok = 1`, `partial = 0.5`, `missing = 0`. A coverage dimension earns
+credit only when `COVERED`; `PARTIAL` and `MISSING` earn zero coverage credit.
+
+```javascript
+function evaluateCoverage(dimensions, infrastructure, inspectionComplete) {
+  const coverageStates = new Set(["COVERED", "PARTIAL", "MISSING"]);
+  const infraValues = { ok: 1, partial: 0.5, missing: 0 };
+  if (dimensions.some(d => !coverageStates.has(d.status)) ||
+      infrastructure.some(s => !Object.hasOwn(infraValues, s))) {
+    throw new Error("Unrecognized evaluation status");
+  }
+  if (!dimensions.length || infrastructure.length !== 5) {
+    return { coverage_score: null, infra_score: null, overall_score: null, verdict: "NEEDS WORK" };
+  }
+  const coverage_score = dimensions.filter(d => d.status === "COVERED").length / dimensions.length * 100;
+  const infra_score = infrastructure.reduce((n, s) => n + infraValues[s], 0) / 5 * 100;
+  const overall_score = coverage_score * 0.6 + infra_score * 0.4;
+  const criticalGap = dimensions.some(d => d.priority === "Critical" && d.status !== "COVERED");
+  const unknownPriority = dimensions.some(d => !["Critical", "High", "Medium"].includes(d.priority));
+  let verdict = overall_score >= 80 ? "PRODUCTION READY" :
+    overall_score >= 60 ? "NEEDS WORK" :
+    overall_score >= 40 ? "SIGNIFICANT GAPS" : "NOT IMPLEMENTED";
+  if (verdict === "PRODUCTION READY" && (criticalGap || unknownPriority || inspectionComplete !== true)) verdict = "NEEDS WORK";
+  return { coverage_score, infra_score, overall_score, verdict };
+}
 ```
 
-Verdict:
-- 80-100: **PRODUCTION READY** — deploy with monitoring
-- 60-79: **NEEDS WORK** — address CRITICAL gaps before production
-- 40-59: **SIGNIFICANT GAPS** — do not deploy
-- 0-39: **NOT IMPLEMENTED** — review AI-SPEC.md and implement
+`priority` comes from the planned rubric, not a guess made to improve the score.
+Set `inspectionComplete` false for unresolved inventory/read gaps, missing
+AI-SPEC context, unknown required priorities, or unverified critical
+infrastructure. Render null scores as **not measured**, never a fabricated zero
+or a passing percentage. Four of five dimensions plus all infrastructure is
+88/100, but a missing Critical dimension must still return **NEEDS WORK**.
+
+`PRODUCTION READY` describes this evaluated coverage only. It does not grant
+deployment authority or override other project release/security gates. Preserve
+all Critical gaps in the report regardless of the numeric score.
 </step>
 
 <step name="write_eval_review">

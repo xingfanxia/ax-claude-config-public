@@ -1,3 +1,3 @@
-Activate careful mode: block destructive Bash commands (rm -rf, DROP TABLE, force push, hard reset, etc.) for this session. See skills/careful/SKILL.md for full rules.
+When the user requests careful mode, apply instruction-level scrutiny to destructive operations for this session. Check the resolved target, current state, existing authorization, and recoverability before acting. Reuse explicit authorization already given; continue ordinary reversible edits and read-only work. Read the installed `careful` skill if available; do not install a missing skill just to activate this instruction.
 
-Immediately confirm activation and list what's protected.
+State the active safeguards once. This command does not install a hook, block shell execution technically, or create an OS sandbox. Reading it for an audit does not activate the mode.

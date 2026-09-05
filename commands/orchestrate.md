@@ -1,172 +1,42 @@
-# Orchestrate Command
+# Orchestrate
 
-Sequential agent workflow for complex tasks.
+`/orchestrate [feature|bugfix|refactor|security|custom] [task-description]`
 
-## Usage
+Coordinate the requested work using direct execution and bounded agents where
+independence improves speed or quality. The mode describes the work; it does
+not select a fixed chain, model tier, or permission set.
 
-`/orchestrate [workflow-type] [task-description]`
+| Mode | Useful focus |
+|---|---|
+| feature | Acceptance criteria, implementation, and changed behavior |
+| bugfix | Reproduction, causal evidence, and regression protection |
+| refactor | Preserved behavior, ownership, and compatibility |
+| security | The named trust boundary and concrete exploit/failure paths |
+| custom | The user's selected roles and ordering |
 
-## Workflow Types
+Use [agent-routing](../rules/agent-routing.md): every Codex role uses
+`gpt-6-astra` with `xhigh`. Claude-compatible agent metadata inherits
+supported caller settings. Resolve available tools instead of copying another
+host's dispatch syntax.
 
-### feature
-Full feature implementation workflow:
-```
-planner -> tdd-guide -> code-reviewer -> security-reviewer
-```
+Give each child the objective, raw inputs, owned files, allowed mutations,
+acceptance evidence, and return condition. Parallelize independent tasks with
+disjoint writers; keep dependent work sequential. Keep handoffs in task results
+unless a persistent artifact is useful for continuity.
 
-### bugfix
-Bug investigation and fix workflow:
-```
-explorer -> tdd-guide -> code-reviewer
-```
+Read returned evidence, resolve contradictions, and integrate changes. The
+coordinator retains the whole objective and may implement directly. A named
+consequential claim can warrant independent review; generic quality/security/
+architecture rosters are not a completion ritual.
 
-### refactor
-Safe refactoring workflow:
-```
-architect -> code-reviewer -> tdd-guide
-```
+Run required project checks and meaningful checks of changed behavior. Do not
+repeat passing tests between every agent without a new diff or unresolved risk.
+A review request remains read-only; invocation does not authorize commits,
+remote messages, PRs, merge, deployment, or cleanup.
 
-### security
-Security-focused review:
-```
-security-reviewer -> code-reviewer -> architect
-```
+Return the outcome, changed paths, verification, and material limitations.
+For example, `/orchestrate custom "architect,code-reviewer" "Review caching
+invalidation"` requests those review responsibilities; it does not request
+implementation or shipment.
 
-## Execution Pattern
-
-For each agent in the workflow:
-
-1. **Invoke agent** with context from previous agent
-2. **Collect output** as structured handoff document
-3. **Pass to next agent** in chain
-4. **Aggregate results** into final report
-
-## Handoff Document Format
-
-Between agents, create handoff document:
-
-```markdown
-## HANDOFF: [previous-agent] -> [next-agent]
-
-### Context
-[Summary of what was done]
-
-### Findings
-[Key discoveries or decisions]
-
-### Files Modified
-[List of files touched]
-
-### Open Questions
-[Unresolved items for next agent]
-
-### Recommendations
-[Suggested next steps]
-```
-
-## Example: Feature Workflow
-
-```
-/orchestrate feature "Add user authentication"
-```
-
-Executes:
-
-1. **Planner Agent**
-   - Analyzes requirements
-   - Creates implementation plan
-   - Identifies dependencies
-   - Output: `HANDOFF: planner -> tdd-guide`
-
-2. **TDD Guide Agent**
-   - Reads planner handoff
-   - Writes tests first
-   - Implements to pass tests
-   - Output: `HANDOFF: tdd-guide -> code-reviewer`
-
-3. **Code Reviewer Agent**
-   - Reviews implementation
-   - Checks for issues
-   - Suggests improvements
-   - Output: `HANDOFF: code-reviewer -> security-reviewer`
-
-4. **Security Reviewer Agent**
-   - Security audit
-   - Vulnerability check
-   - Final approval
-   - Output: Final Report
-
-## Final Report Format
-
-```
-ORCHESTRATION REPORT
-====================
-Workflow: feature
-Task: Add user authentication
-Agents: planner -> tdd-guide -> code-reviewer -> security-reviewer
-
-SUMMARY
--------
-[One paragraph summary]
-
-AGENT OUTPUTS
--------------
-Planner: [summary]
-TDD Guide: [summary]
-Code Reviewer: [summary]
-Security Reviewer: [summary]
-
-FILES CHANGED
--------------
-[List all files modified]
-
-TEST RESULTS
-------------
-[Test pass/fail summary]
-
-SECURITY STATUS
----------------
-[Security findings]
-
-RECOMMENDATION
---------------
-[SHIP / NEEDS WORK / BLOCKED]
-```
-
-## Parallel Execution
-
-For independent checks, run agents in parallel:
-
-```markdown
-### Parallel Phase
-Run simultaneously:
-- code-reviewer (quality)
-- security-reviewer (security)
-- architect (design)
-
-### Merge Results
-Combine outputs into single report
-```
-
-## Arguments
-
-$ARGUMENTS:
-- `feature <description>` - Full feature workflow
-- `bugfix <description>` - Bug fix workflow
-- `refactor <description>` - Refactoring workflow
-- `security <description>` - Security review workflow
-- `custom <agents> <description>` - Custom agent sequence
-
-## Custom Workflow Example
-
-```
-/orchestrate custom "architect,tdd-guide,code-reviewer" "Redesign caching layer"
-```
-
-## Tips
-
-1. **Start with planner** for complex features
-2. **Always include code-reviewer** before merge
-3. **Use security-reviewer** for auth/payment/PII
-4. **Keep handoffs concise** - focus on what next agent needs
-5. **Run verification** between agents if needed
+$ARGUMENTS

@@ -1,42 +1,33 @@
 ---
-description: "Ship workflow: merge base, run tests, coverage audit, multi-pass review, version bump, changelog, bisectable commits, PR creation. Fully automated."
+description: Prepare and deliver the requested branch or PR with repository-required verification and reviewable commits. Merge, deployment, and remote review messages follow the current task's authorization.
 ---
 
 # Ship
 
-This command invokes the **/ship** skill -- a fully automated ship workflow that takes your feature branch from "code complete" to "PR created" with zero hand-holding.
+Resolve the requested endpoint from `$ARGUMENTS` and the conversation.
+`/ship` without a narrower request means prepare the current feature branch
+for PR delivery. “Prepare release” or review-only wording may stop at a local
+artifact. Preserve user-owned changes and existing authorization.
 
-## What This Command Does
+Inspect branch/base, current diff, existing PR, and repository release rules.
+Complete the authorized delivery without repeated phase approval. Merge the
+base only if the branch workflow requires it and the operation is authorized;
+handle conflicts without discarding user work.
 
-1. **Detects base branch** -- checks existing PR or repo default
-2. **Pre-flight** -- verifies you're on a feature branch, shows what's being shipped
-3. **Merges base** -- fetches and merges the base branch so tests run against merged state
-4. **Bootstraps test framework** -- if no tests exist, sets up the right framework for your runtime
-5. **Runs tests** -- executes all test suites in parallel, stops on failure
-6. **Test coverage audit** -- traces every codepath in the diff, draws ASCII coverage diagrams, generates tests for gaps
-7. **Pre-landing review** -- two-pass review (critical + informational), auto-fixes trivial issues, asks about serious ones
-8. **Adversarial review** -- auto-scales by diff size: skips for small diffs, subagent review for medium, multi-pass for large
-9. **Version bump** -- auto-picks MICRO/PATCH, asks for MINOR/MAJOR
-10. **CHANGELOG** -- auto-generates from commit history and diff
-11. **Bisectable commits** -- splits changes into logical, independently-valid commits
-12. **Verification gate** -- re-runs tests if any code changed during the process
-13. **Push + PR** -- pushes with upstream tracking, creates PR with full summary
+Run required checks and tests that exercise the changed behavior. Reuse
+passing evidence until the diff or unresolved risk changes. Do not bootstrap
+tests, audit every code path, impose a coverage percentage, or add reviewers
+based on diff size. Use focused independent review for a concrete consequential
+claim.
 
-## When to Use
+Apply version bumps and changelog changes when the repository's release
+contract calls for them. Choose logical, reviewable commits. Execute authorized
+commit, push, and PR creation phases; return the PR URL and verification.
+Merge, deployment, and remote bot/review messages require their own task
+authority and are not implied by PR delivery.
 
-- When your code is ready and you want to ship it
-- When you say "ship", "ship it", "ready to ship", or "prepare release"
-- When you want a thorough pre-merge review without running separate commands
-
-## How It Works
-
-This is a **fully automated, non-interactive** workflow. It only stops for:
-- Being on the base branch (abort)
-- Merge conflicts that can't be auto-resolved
-- Test failures
-- Review findings that need your judgment (security issues, architectural concerns)
-- MINOR or MAJOR version bumps (asks for confirmation)
-
-Everything else runs straight through. The goal: you say `/ship`, next thing you see is the PR URL.
-
-Read the full skill at: `~/.claude/skills/ship/SKILL.md`
+If `~/.claude/skills/ship/SKILL.md` is installed, inspect it for useful
+provider mechanics while preserving this command's scope. Its presence does
+not authorize extra lifecycle steps. Follow
+[workflow rules](../rules/workflow.md) for the four PR feedback surfaces when
+PR monitoring or fixes are requested.

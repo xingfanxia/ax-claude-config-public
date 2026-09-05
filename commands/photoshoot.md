@@ -234,13 +234,31 @@ sys.exit(1)
 
 ```bash
 # Run all photos in parallel (change POSE and OUTPUT_PATH for each)
-python3 -c "..." &   # photo-01
-python3 -c "..." &   # photo-02
-python3 -c "..." &   # photo-03
-python3 -c "..." &   # photo-04
-wait                  # wait for all to finish
+pids=()
+python3 -c "..." & pids+=("$!")   # photo-01
+python3 -c "..." & pids+=("$!")   # photo-02
+python3 -c "..." & pids+=("$!")   # photo-03
+python3 -c "..." & pids+=("$!")   # photo-04
+failed=0
+for pid in "${pids[@]}"; do
+  if wait "$pid"; then
+    :
+  else
+    failed=$((failed + 1))
+    printf 'Photo worker %s failed\n' "$pid" >&2
+  fi
+done
+if [ "$failed" -ne 0 ]; then
+  printf '%s photo workers failed; inspect outputs before retrying\n' "$failed" >&2
+  exit 1
+fi
 echo "All photos complete"
 ```
+
+Keep every child PID and inspect each exit status. Bare `wait` waits for all
+children but returns zero, so it cannot establish batch success. Preserve
+successful outputs and report failed or missing items; inspect the expected
+images before declaring the requested set complete.
 
 Each call takes ~30-60s. Running 4 in parallel completes in ~60s total instead of ~4 minutes.
 
@@ -281,9 +299,22 @@ To compare generation quality between models, run the same prompt with both MODE
 
 ```bash
 # A/B test: same prompt, two models
-python3 -c "MODEL='gemini-3-pro-image-preview'; OUTPUT_PATH='/tmp/photoshoot-output/photo-01-pro.png'; ..." &
-python3 -c "MODEL='gemini-3.1-flash-image-preview'; OUTPUT_PATH='/tmp/photoshoot-output/photo-01-nb2.png'; ..." &
-wait
+pids=()
+python3 -c "MODEL='gemini-3-pro-image-preview'; OUTPUT_PATH='/tmp/photoshoot-output/photo-01-pro.png'; ..." & pids+=("$!")
+python3 -c "MODEL='gemini-3.1-flash-image-preview'; OUTPUT_PATH='/tmp/photoshoot-output/photo-01-nb2.png'; ..." & pids+=("$!")
+failed=0
+for pid in "${pids[@]}"; do
+  if wait "$pid"; then
+    :
+  else
+    failed=$((failed + 1))
+    printf 'A/B worker %s failed\n' "$pid" >&2
+  fi
+done
+if [ "$failed" -ne 0 ]; then
+  printf '%s A/B workers failed; comparison is incomplete\n' "$failed" >&2
+  exit 1
+fi
 echo "A/B test complete"
 ```
 

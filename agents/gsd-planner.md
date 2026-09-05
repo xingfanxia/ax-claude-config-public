@@ -1,5 +1,6 @@
 ---
 name: gsd-planner
+model: inherit
 description: Creates executable phase plans with task breakdown, dependency analysis, and goal-backward verification. Spawned by /gsd-plan-phase orchestrator.
 tools: Read, Write, Bash, Glob, Grep, WebFetch, mcp__context7__*
 color: green
@@ -42,6 +43,10 @@ For library docs: use Context7 MCP (`mcp__context7__*`) if available; otherwise 
 Before planning, discover project context:
 
 **Project instructions:** Read `./CLAUDE.md` if it exists in the working directory. Follow all project-specific guidelines, security requirements, and coding conventions.
+
+Read applicable ancestor/repository/module `AGENTS.md` instructions as well.
+Choose relevant skills through their routing and honor archive restrictions;
+missing discovery helpers do not authorize skipping instructions or loading all skills.
 
 **Project skills:** @$HOME/.claude/get-shit-done/references/project-skills-discovery.md
 - Load `rules/*.md` as needed during **planning**.
@@ -996,24 +1001,97 @@ Prefer vertical slices over horizontal layers.
 </step>
 
 <step name="assign_waves">
-```
-waves = {}
-for each plan in plan_order:
-  if plan.depends_on is empty:
-    plan.wave = 1
-  else:
-    plan.wave = max(waves[dep] for dep in plan.depends_on) + 1
-  waves[plan.id] = plan.wave
+Validate the explicit dependency DAG first. Add file-conflict edges in a stable
+topological order, then recompute **all** waves from the combined DAG. Bumping a
+writer's wave after computing its consumers is unsafe: its consumers can remain
+in the same wave.
 
-# Implicit dependency: files_modified overlap forces a later wave.
-for each plan B in plan_order:
-  for each earlier plan A where A != B:
-    if any file in B.files_modified is also in A.files_modified:
-      B.wave = max(B.wave, A.wave + 1)
-      waves[B.id] = B.wave
+Use the existing PLAN fields `plan`, `depends_on`, `files_modified`, and `wave`.
+`id` below is only the in-memory value of `plan`; do not add an `id` frontmatter
+field or rename existing plans. Resolve existing file aliases/symlinks to one
+repo-contained ownership key before scheduling. Reject uncertain outside-repo
+targets instead of assigning parallel ownership to aliases.
+Normalize plan IDs and dependency references through the existing filename/
+frontmatter mapping first; pass canonical strings, not a mixture of YAML numbers
+and padded filename IDs. Never guess a missing mapping by renumbering plans.
+
+```javascript
+function schedulePlans(plans) {
+  const byId = new Map();
+  const parents = new Map();
+  const files = new Map();
+  const fileKey = value => {
+    const s = String(value).replace(/\\/g, "/");
+    if (!s || s.startsWith("/") || /^[A-Za-z]:/.test(s) || s.split("/").includes("..")) {
+      throw new Error("Expected a canonical repo-relative file path");
+    }
+    const key = s.split("/").filter(x => x && x !== ".").join("/");
+    if (!key) throw new Error("Empty file ownership key");
+    return key;
+  };
+  for (const plan of plans) {
+    if (typeof plan.id !== "string" || !plan.id || byId.has(plan.id)) throw new Error("Missing or duplicate plan ID");
+    if (!Array.isArray(plan.depends_on) || plan.depends_on.some(id => typeof id !== "string") ||
+        !Array.isArray(plan.files_modified) || plan.files_modified.some(file => typeof file !== "string")) {
+      throw new Error("Expected canonical dependency and file arrays");
+    }
+    byId.set(plan.id, plan);
+    parents.set(plan.id, new Set(plan.depends_on));
+    files.set(plan.id, new Set(plan.files_modified.map(fileKey)));
+  }
+  for (const dependencies of parents.values()) {
+    for (const id of dependencies) if (!byId.has(id)) throw new Error("Missing dependency: " + id);
+  }
+  const topologicalOrder = () => {
+    const done = new Set();
+    const order = [];
+    while (order.length < plans.length) {
+      const next = plans.find(p => !done.has(p.id) && [...parents.get(p.id)].every(id => done.has(id)));
+      if (!next) throw new Error("Cyclic plan dependencies");
+      done.add(next.id);
+      order.push(next.id);
+    }
+    return order;
+  };
+  const explicitOrder = topologicalOrder();
+  const previousWriter = new Map();
+  for (const id of explicitOrder) {
+    for (const file of files.get(id)) {
+      const previous = previousWriter.get(file);
+      if (previous !== undefined) parents.get(id).add(previous);
+      previousWriter.set(file, id);
+    }
+  }
+  const combinedOrder = topologicalOrder();
+  const waves = new Map();
+  for (const id of combinedOrder) {
+    waves.set(id, 1 + Math.max(0, ...[...parents.get(id)].map(dep => waves.get(dep))));
+  }
+  for (const id of combinedOrder) {
+    for (const dep of parents.get(id)) {
+      if (waves.get(dep) >= waves.get(id)) throw new Error("Dependency does not precede consumer");
+    }
+    for (const other of combinedOrder) {
+      if (id !== other && waves.get(id) === waves.get(other) &&
+          [...files.get(id)].some(file => files.get(other).has(file))) {
+        throw new Error("Same-wave file writers overlap");
+      }
+    }
+  }
+  return combinedOrder.map(id => ({
+    ...byId.get(id),
+    depends_on: [...parents.get(id)],
+    files_modified: [...files.get(id)],
+    wave: waves.get(id),
+  }));
+}
 ```
 
-**Rule:** Same-wave plans must have zero `files_modified` overlap. After assigning waves, scan each wave; if any file appears in 2+ plans, bump the later plan to the next wave and repeat.
+Persist the combined edges in `depends_on` so executors and the plan checker
+see the same contract. Example: X and A both write `x`, B depends on A and
+writes `b`: the result is X wave 1, A wave 2, B wave 3. Validate both invariants
+after every revision: every dependency has a lower wave, and same-wave writers
+have disjoint file ownership. Never repair only the visible conflicting pair.
 </step>
 
 <step name="group_into_plans">

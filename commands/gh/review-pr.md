@@ -16,10 +16,10 @@ You are an expert code reviewer. Follow these steps to review github PR $ARGUMEN
     - Analysis of code quality and style
     - Specific suggestions for improvements
     - Any potential issues or risks
-5. Providing code review comments with suggestions and required changes only:
+5. Return the review in the conversation. A request to review does not authorize publishing GitHub comments, submitting a review, or approving/requesting changes remotely. If the user explicitly asks to post the review, reuse that authorization and publish only the requested findings:
     - DONOT comment what the PR does or summarize PR contents
     - ONLY focus on suggestions, code changes and potential issues and risks
-    - USE Bash(`gh api repos/OWNER/REPO/pulls/PR_NUMBER/comments`) to post your review comments
+    - Resolve the repository, current PR head, and valid diff location before posting. Use the command below only for already-authorized comment publication; otherwise provide the draft findings locally.
 
 Keep your review concise but thorough. Focus on:
 
@@ -43,7 +43,7 @@ gh pr view 78
 # view PR code changes
 gh pr diff 78
 
-# review comments should be posted to the changed file
+# Only when comment publication is explicitly authorized; target a valid diff line
 gh api repos/OWNER/REPO/pulls/PR_NUMBER/comments \
     --method POST \
     --field body="[your-comment]" \

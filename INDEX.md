@@ -1,11 +1,13 @@
 # Asset Index
 
-## Skills (30)
+## Skills (31)
 
-- [big-task](skills/big-task/SKILL.md) — Engineering workflow router — picks direct / GSD-lite / full GSD based on RISK, not file count.
+- [autonomous-grind](skills/autonomous-grind/SKILL.md) — Follow through on an explicitly requested persistent goal; native controls and optional legacy hooks remain separate.
+
+- [big-task](skills/big-task/SKILL.md) — Explicit engineering-cycle router; scope and risk determine planning and verification.
 - [design-md](skills/design-md/SKILL.md) — "Fetch a pre-made DESIGN.md from the awesome-design-md collection (66 brands).
 - [freeze](skills/freeze/SKILL.md) — "Lock file edits to a specific directory.
-- [Geek-skills-wechat-article-writer](skills/wechat-article-writer/SKILL.md) — | 通用微信公众号文章创作助手。主要面向企业官号 PR、品牌宣传、活动回顾、通用产品评测。当用户提供网站链接、文本素材或图像，需要为非个人 IP 的公众号产出规范长文时使用。 适用：企业宣传文案、品牌发布、活动回顾、社区 meetup 报道、官方产品介绍。 **不适用于个人 IP 深度长文** —— 卡兹克风格活人感叙事用 khazix-writer；晚点 LatePost 风格行业分析/公司拆解…
+- [wechat-article-writer](skills/wechat-article-writer/SKILL.md) — 企业、品牌、社区官方公众号文章；个人文章遵循项目 voice 路由。
 - [gsd-ai-integration-phase](skills/gsd-ai-integration-phase/SKILL.md) — "Generate AI design contract (AI-SPEC.md) for phases that involve building AI systems — framework selection, implementation guidance from official docs, and evaluation strategy"
 - [gsd-analyze-dependencies](skills/gsd-analyze-dependencies/SKILL.md) — "Analyze phase dependencies and suggest Depends on entries for ROADMAP.md"
 - [gsd-autonomous](skills/gsd-autonomous/SKILL.md) — "Run all remaining phases autonomously — discuss→plan→execute per phase"
@@ -30,7 +32,7 @@
 - [notebooklm](skills/notebooklm/SKILL.md) — Complete API for Google NotebookLM - full programmatic access including features not in the web UI.
 - [notion-infographic](skills/notion-infographic/SKILL.md) — > 基于大纲自动研究并生成 Notion 手绘风格信息图组图的 Agent Pipeline。 用户只需提供主题大纲或关键词，skill 自动启动专家子 Agent 并行抓取信息， 主 Agent 负责规划任务板和验收成果，最终输出一组风格统一的 Notion 简笔画 信息图提示词（可直接用于 imageGen / DALL·E / Midjourney）。 触发场景："帮我做一组信息图"、"生成…
 - [security-review](skills/security-review/SKILL.md) — Use this skill when adding authentication, handling user input, working with secrets, creating API endpoints, or implementing payment/sensitive features.
-- [wandian-writer](skills/wandian-writer/SKILL.md) — | 晚点 LatePost 风格 ZH 深度长文 skill——冷静判断 + 数据先行 + 判断式 header + 段尾落点 + 类比有锚 + 不端一面之词。 适用场景：行业分析、公司/产品拆解、趋势观察、一线观察专栏、技术深度访谈、财务战略分析、新政策/新事件解读。需要理性、深度、数据支撑、平衡视角的 deep dive。 不适用：纯个人体验/活人感叙事（用 khazix-writer）、企业…
+- [wandian-writer](skills/wandian-writer/SKILL.md) — 晚点式行业分析与公司拆解；短稿轻量自检，重要长稿按事实风险审读。
 - [web-search](skills/web-search/SKILL.md) — USE FOR web search.
 
 ## Agents (51)
@@ -101,7 +103,7 @@
 - [photoshoot](commands/photoshoot.md) — | Generate influencer-style photo sets (网红照生成器) from user-provided reference images using Gemini 3 Pro or Gemini 3.1 Flash Image (Nano Banana 2).
 - [plan](commands/plan.md) — Restate requirements, assess risks, and create step-by-step implementation plan.
 - [plan-ceo-review](commands/plan-ceo-review.md) — CEO/founder-mode strategic plan review with four scope modes (Expansion, Selective Expansion, Hold Scope, Reduction).
-- [plan-design-review](commands/plan-design-review.md) — "Design completeness review for implementation plans.
+- [plan-design-review](commands/plan-design-review.md) — Seven-dimension plan review; review-only or requested plan improvements.
 - [publish-public](commands/publish-public.md) — Sync ~/.claude to the public mirror at github.com/<user>/ax-claude-config-public.
 - [python-review](commands/python-review.md) — Comprehensive Python code review for PEP 8 compliance, type hints, security, and Pythonic idioms.
 - [ralph](commands/ralph.md) — "Start the Ralph autonomous agent loop to implement all user stories from a PRD.
@@ -109,7 +111,7 @@
 - [reflection-harder](commands/reflection-harder.md) — Comprehensive session analysis and learning capture
 - [retro](commands/retro.md) — "Engineering retrospective from git history.
 - [setup-pm](commands/setup-pm.md) — Configure your preferred package manager (npm/pnpm/yarn/bun)
-- [ship](commands/ship.md) — "Ship workflow: merge base, run tests, coverage audit, multi-pass review, version bump, changelog, bisectable commits, PR creation.
+- [ship](commands/ship.md) — Deliver the requested branch or PR with relevant checks and authorized Git phases.
 - [skill-create](commands/skill-create.md) — Analyze local git history to extract coding patterns and generate SKILL.md files.
 - [sync](commands/sync.md) — "End-of-session knowledge sync.
 - [tdd](commands/tdd.md) — Enforce test-driven development workflow.

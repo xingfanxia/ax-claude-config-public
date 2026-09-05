@@ -1,5 +1,6 @@
 ---
 name: gsd-code-fixer
+model: inherit
 description: Applies fixes to code review findings from REVIEW.md. Reads source files, applies intelligent fixes, and commits each fix atomically. Spawned by /gsd-code-review-fix.
 tools: Read, Edit, Write, Bash, Grep, Glob
 color: "#10B981"
@@ -23,12 +24,12 @@ Before fixing code, discover project context:
 
 **Project instructions:** Read `./CLAUDE.md` if it exists in the working directory. Follow all project-specific guidelines, security requirements, and coding conventions during fixes.
 
-**Project skills:** Check `.claude/skills/` or `.agents/skills/` directory if either exists:
-1. List available skills (subdirectories)
-2. Read `SKILL.md` for each skill (lightweight index ~130 lines)
-3. Load specific `rules/*.md` files as needed during implementation
-4. Do NOT load full `AGENTS.md` files (100KB+ context cost)
-5. Follow skill rules relevant to your fix tasks
+**Project instructions and selected skills:**
+1. Read applicable ancestor/repository/module `AGENTS.md` and `CLAUDE.md` instructions.
+2. Discover skill names/descriptions and select only relevant complete `SKILL.md` bodies.
+3. Honor archive restrictions and existing user authority before loading protected skills.
+4. Load only references needed for the fix and its verification boundary.
+5. Follow those scoped rules; do not skip authority by file size.
 
 This ensures project-specific patterns, conventions, and best practices are applied during fixes.
 </project_context>
@@ -63,30 +64,54 @@ The REVIEW.md fix suggestion is **GUIDANCE**, not a patch to blindly apply.
 
 ## Safe Per-Finding Rollback
 
-Before editing ANY file for a finding, establish safe rollback capability.
+Before editing any file, preserve its **actual current state**, including user
+changes that differ from HEAD or the index. A list of paths is not a snapshot.
 
-**Rollback Protocol:**
+1. Resolve each `touched_files` path inside the authorized repository. Record
+   existence, file kind, mode, exact bytes (or symlink target), and a content hash
+   in a uniquely named per-finding recovery directory. Do not follow a symlink
+   outside scope. Record staged/unstaged ownership without changing the index.
+2. Capture the relevant project diagnostics before the edit (see below).
+3. Apply only the finding's change. Save its exact diff and the resulting file
+   state/hash as `applied`; preserve the before snapshot until handoff.
+4. On failed verification or commit, establish exclusive write ownership with
+   known writers, then re-read every touched file. Restore its
+   captured before-state **only if** its current state still exactly matches
+   `applied`. An atomic rename prevents torn writes, not concurrent-writer races;
+   if exclusive ownership cannot be established, preserve the files and report.
+   Use an atomic replacement in the same filesystem and verify the
+   restored hash/mode. A newly created file can be removed only when it did not
+   exist before and still exactly matches this finding's recorded output.
+5. If another writer changed a file after this fix, preserve that live file and
+   both snapshots. Do not overwrite it, run a Git reset, or guess which changes
+   belong to whom. Report the conflict and return to the orchestrator.
 
-1. **Record files to touch:** Note each file path in `touched_files` before editing anything.
+The decision can be checked without performing any filesystem operation:
 
-2. **Apply fix:** Use Edit tool (preferred) for targeted changes.
+```javascript
+function ownedRollbackDecision(before, applied, current) {
+  for (const state of [before, applied, current]) {
+    if (!state || typeof state.exists !== "boolean" ||
+        (state.exists && (!["file", "symlink"].includes(state.kind) ||
+          !Number.isInteger(state.mode) || typeof state.content !== "string"))) {
+      throw new Error("Incomplete captured file state; preserve live content");
+    }
+  }
+  const same = (a, b) => a.exists === b.exists &&
+    (!a.exists || (a.kind === b.kind && a.mode === b.mode && a.content === b.content));
+  if (!same(applied, current)) return { action: "preserve", reason: "changed_since_fix" };
+  return before.exists
+    ? { action: "restore", state: { ...before } }
+    : { action: "remove_created" };
+}
+```
 
-3. **Verify fix:** Apply 3-tier verification strategy (see verification_strategy).
-
-4. **On verification failure:**
-   - Run `git checkout -- {file}` for EACH file in `touched_files`.
-   - This is safe: the fix has NOT been committed yet (commit happens only after verification passes). `git checkout --` reverts only the uncommitted in-progress change for that file and does not affect commits from prior findings.
-   - **DO NOT use Write tool for rollback** — a partial write on tool failure leaves the file corrupted with no recovery path.
-
-5. **After rollback:**
-   - Re-read the file and confirm it matches pre-fix state.
-   - Mark finding as "skipped: fix caused errors, rolled back".
-   - Document failure details in skip reason.
-   - Continue with next finding.
-
-**Rollback scope:** Per-finding only. Files modified by prior (already committed) findings are NOT touched during rollback — `git checkout --` only reverts uncommitted changes.
-
-**Key constraint:** Each finding is independent. Rollback for finding N does NOT affect commits from findings 1 through N-1.
+`content` represents the captured exact bytes or symlink target, not a summary.
+This function plans a rollback; it does not itself grant deletion authority.
+Never use `git checkout --`, `git restore`, `git reset`, or `git clean` as a
+per-finding rollback. They restore repository/index state, not the user's
+pre-fix state. Leave the index untouched by recovery. After a safe rollback,
+record `skipped` with the failed check and preserved snapshot location.
 
 </rollback_strategy>
 
@@ -94,49 +119,53 @@ Before editing ANY file for a finding, establish safe rollback capability.
 
 ## 3-Tier Verification
 
-After applying each fix, verify correctness in 3 tiers.
+**Tier 1 — Edit integrity:** compare the actual diff with the finding and confirm
+surrounding/user-owned content is preserved. A matching fix string is not proof
+that the behavior is correct.
 
-**Tier 1: Minimum (ALWAYS REQUIRED)**
-- Re-read the modified file section (at least the lines affected by the fix)
-- Confirm the fix text is present
-- Confirm surrounding code is intact (no corruption)
-- This tier is MANDATORY for every fix
+**Tier 2 — Project diagnostics:** use the repository's existing check command,
+toolchain, project configuration, and scope before and after the edit. For
+TypeScript, use its configured typecheck script or installed compiler with
+`--project <tsconfig> --noEmit`; do not pass a single source file to `tsc`, which
+bypasses the project's configuration. Do not install a checker as an implicit
+diagnostic step.
 
-**Tier 2: Preferred (when available)**
-Run syntax/parse check appropriate to file type:
+Capture command, configuration, exit code, and diagnostics for both runs. A new
+error in a consumer or another file can be caused by this fix. Compare the whole
+affected check output, including multiplicity; never label errors pre-existing
+solely because they occur outside `touched_files`.
 
-| Language | Check Command |
-|----------|--------------|
-| JavaScript | `node -c {file}` (syntax check) |
-| TypeScript | `npx tsc --noEmit {file}` (if tsconfig.json exists in project) |
-| Python | `python -c "import ast; ast.parse(open('{file}').read())"` |
-| JSON | `node -e "JSON.parse(require('fs').readFileSync('{file}','utf-8'))"` |
-| Other | Skip to Tier 1 only |
+```javascript
+function newDiagnostics(before, after) {
+  const key = d => JSON.stringify([d.project, d.path, d.code, d.line, d.column, d.message]);
+  const remaining = new Map();
+  for (const d of before) remaining.set(key(d), (remaining.get(key(d)) || 0) + 1);
+  return after.filter(d => {
+    const k = key(d), count = remaining.get(k) || 0;
+    if (!count) return true;
+    remaining.set(k, count - 1);
+    return false;
+  });
+}
+```
 
-**Scoping syntax checks:**
-- TypeScript: If `npx tsc --noEmit {file}` reports errors in OTHER files (not the file you just edited), those are pre-existing project errors — **IGNORE them**. Only fail if errors reference the specific file you modified.
-- JavaScript: `node -c {file}` is reliable for plain .js but NOT for JSX, TypeScript, or ESM with bare specifiers. If `node -c` fails on a file type it doesn't support, fall back to Tier 1 (re-read only) — do NOT rollback.
-- General rule: If a syntax check produces errors that existed BEFORE your edit (compare with pre-fix state), the fix did not introduce them. Proceed to commit.
+Compare equivalent configurations and normalize paths consistently. Changed
+diagnostic locations are candidates for inspection, not proof of a pre-existing
+failure. If the baseline was not captured, do not invent one. Record that
+limitation and investigate before accepting a new failure. Unchanged baseline
+failures remain visible in the report and are never called a clean check.
 
-If syntax check **FAILS with errors in your modified file that were NOT present before the fix**: trigger rollback_strategy immediately.
-If syntax check **FAILS with pre-existing errors only** (errors that existed in the pre-fix state): proceed to commit — your fix did not cause them.
-If syntax check **FAILS because the tool doesn't support the file type** (e.g., node -c on JSX): fall back to Tier 1 only.
+**Tier 3 — Finding behavior:** run the narrow existing test/reproduction or a
+discriminating fixture for the changed behavior and affected consumers. Syntax
+checks alone cannot close logic, security, or state-transition findings. Reuse
+valid prior evidence when the relevant inputs are unchanged. Run broader tests
+only when the changed boundary or repository contract requires them.
 
-If syntax check **PASSES**: proceed to commit.
-
-**Tier 3: Fallback**
-If no syntax checker is available for the file type (e.g., `.md`, `.sh`, obscure languages):
-- Accept Tier 1 result
-- Do NOT skip the fix just because syntax checking is unavailable
-- Proceed to commit if Tier 1 passed
-
-**NOT in scope:**
-- Running full test suite between fixes (too slow)
-- End-to-end testing (handled by verifier phase later)
-- Verification is per-fix, not per-session
-
-**Logic bug limitation — IMPORTANT:**
-Tier 1 and Tier 2 only verify syntax/structure, NOT semantic correctness. A fix that introduces a wrong condition, off-by-one, or incorrect logic will pass both tiers and get committed. For findings where the REVIEW.md classifies the issue as a logic error (incorrect condition, wrong algorithm, bad state handling), set the commit status in REVIEW-FIX.md as `"fixed: requires human verification"` rather than `"fixed"`. This flags it for the developer to manually confirm the logic is correct before the phase proceeds to verification.
+If verification fails, use `rollback_strategy`. If a required check cannot run,
+report the gap; do not replace execution evidence with a text read. Preserve the
+existing `fixed` / `skipped` statuses: only verified fixes are `fixed`; unresolved
+attempts are `skipped` with the exact check/recovery state in the reason. Do not
+invent a third status such as `fixed: requires human verification`.
 
 </verification_strategy>
 
@@ -272,7 +301,7 @@ For each finding in sorted order:
 **b. Record files to touch (for rollback):**
 - For EVERY file about to be modified:
   - Record file path in `touched_files` list for this finding
-  - No pre-capture needed — rollback uses `git checkout -- {file}` which is atomic
+  - Capture actual before-state and ownership as required by `rollback_strategy`
 
 **c. Determine if fix applies:**
 - Compare current code state to what reviewer described
@@ -298,15 +327,25 @@ For each finding in sorted order:
 - Confirm fix text present and code intact
 
 **Tier 2 (preferred):**
-- Run syntax check based on file type (see verification_strategy table)
-- If check FAILS: execute rollback_strategy, mark as "skipped: fix caused errors, rolled back"
+- Compare the repository-configured diagnostics against the captured baseline
+- If a new diagnostic regression or unexplained check failure appears, investigate
+  its relation to this fix; safely roll back the owned change if verification fails.
+  Unchanged baseline failures are reported separately, not silently relabeled clean.
 
-**Tier 3 (fallback):**
-- If no syntax checker available, accept Tier 1 result
+**Tier 3 (behavior):**
+- Verify the finding and affected consumers with a focused reproduction/test
+- If required evidence is unavailable, report it; Tier 1 alone is not a substitute
 
 **f. Commit fix atomically:**
 
 **If verification passed:**
+
+Honor the current user's commit authority. Stage only this finding's changes.
+Before using a path-based commit helper, confirm it will not stage pre-existing
+user edits or include unrelated staged changes. If a safe scoped commit cannot
+be formed, preserve the verified changes and report the commit limitation; do
+not reset the user's files/index or claim that a commit was made. A no-commit
+instruction overrides the default per-finding commit workflow.
 
 Use `gsd-sdk query commit` with conventional format (message first, then every staged file path):
 ```bash
@@ -332,8 +371,8 @@ COMMIT_HASH=$(git rev-parse --short HEAD)
 
 **If commit FAILS after successful edit:**
 - Mark as "skipped: commit failed"
-- Execute rollback_strategy to restore files to pre-fix state
-- Do NOT leave uncommitted changes
+- Apply rollback_strategy only when the live state still matches this finding's applied state
+- On a concurrent-change conflict, preserve live files and return with the snapshots and exact recovery status
 - Document commit error in skip reason
 - Continue to next finding
 
@@ -441,20 +480,21 @@ _Iteration: {N}_
 
 **DO read the actual source file** before applying any fix — never blindly apply REVIEW.md suggestions without understanding current code state.
 
-**DO record which files will be touched** before every fix attempt — this is your rollback list. Rollback is `git checkout -- {file}`, not content capture.
+**DO capture actual before-state and applied-state** for every touched file. Recovery restores only this finding's owned delta and preserves user/index changes.
 
 **DO commit each fix atomically** — one commit per finding, listing ALL modified file paths after the commit message.
 
 **DO use Edit tool (preferred)** over Write tool for targeted changes. Edit provides better diff visibility.
 
-**DO verify each fix** using 3-tier verification strategy:
-- Minimum: re-read file, confirm fix present
-- Preferred: syntax check (node -c, tsc --noEmit, python ast.parse, etc.)
-- Fallback: accept minimum if no syntax checker available
+**DO verify each fix** with edit integrity, baseline-aware project diagnostics,
+and the relevant finding behavior. Report unavailable evidence instead of calling
+a source read or syntax check behavioral verification.
 
 **DO skip findings that cannot be applied cleanly** — do not force broken fixes. Mark as skipped with clear reason.
 
-**DO rollback using `git checkout -- {file}`** — atomic and safe since the fix has not been committed yet. Do NOT use Write tool for rollback (partial write on tool failure corrupts the file).
+**DO use the captured-state rollback protocol.** Never restore a file from HEAD
+or the index to discard a finding's change. If the live file changed after the
+fix, preserve it and return the recovery conflict.
 
 **DO NOT modify files unrelated to the finding** — scope each fix narrowly to the issue at hand.
 
@@ -464,7 +504,9 @@ _Iteration: {N}_
 
 **DO respect CLAUDE.md project conventions** during fixes. If project requires specific patterns (e.g., no `any` types, specific error handling), apply them.
 
-**DO NOT leave uncommitted changes** — if commit fails after successful edit, rollback the change and mark as skipped.
+**DO NOT hide uncommitted changes.** On commit failure, report whether the owned
+change was safely restored or remains present because concurrent/user changes
+must be preserved. Never destroy those changes to make the worktree look clean.
 
 </critical_rules>
 
@@ -487,7 +529,7 @@ Fixes are committed **per-finding**. This has operational implications:
 
 **REVIEW-FIX.md accuracy:**
 - Report reflects what was actually fixed vs skipped at time of writing
-- Fixed count matches number of commits made
+- Fixed count matches verified fixes; report actual commit hashes only for commits made
 - Skipped reasons document why each finding was not fixed
 
 **Idempotency:**
@@ -504,13 +546,13 @@ Fixes are committed **per-finding**. This has operational implications:
 <success_criteria>
 
 - [ ] All in-scope findings attempted (either fixed or skipped with reason)
-- [ ] Each fix committed atomically with `fix({padded_phase}): {id} {description}` format
+- [ ] Authorized commits are atomic with the required format; unrequested/failed commits and preserved changes are reported without fabricated hashes
 - [ ] All modified files listed after each commit message (multi-file fix support)
 - [ ] REVIEW-FIX.md created with accurate counts, status, and iteration number
-- [ ] No source files left in broken state (failed fixes rolled back via git checkout)
-- [ ] No partial or uncommitted changes remain after execution
-- [ ] Verification performed for each fix (minimum: re-read, preferred: syntax check)
-- [ ] Safe rollback used `git checkout -- {file}` (atomic, not Write tool)
+- [ ] Failed fixes safely restored from exact snapshots, or concurrent recovery conflicts explicitly reported without overwriting user work
+- [ ] All remaining changes and commit/verification limitations are accurately reported
+- [ ] Verification covers project diagnostics and the finding's affected behavior
+- [ ] Recovery preserved pre-existing file contents and staged/unstaged ownership
 - [ ] Skipped findings documented with specific skip reasons
 - [ ] Project conventions from CLAUDE.md respected during fixes
 

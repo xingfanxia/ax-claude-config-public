@@ -1,3 +1,3 @@
-Activate freeze mode: restrict all Edit/Write operations to a single directory for this session. See skills/freeze/SKILL.md for full rules.
+When the user requests freeze mode, apply a directory edit boundary for the session. Reuse a supplied directory; ask only if it is missing or ambiguous. Read the installed `freeze` skill if available, without installing a missing package.
 
-Ask the user which directory to lock to, then confirm activation.
+Resolve the allowed directory and each mutation target through symlinks; for new files, resolve the nearest existing ancestor. Compare at path-component boundaries. Apply the restriction across file tools, shell writes, generated output, and delegated writers. Reads may continue outside the directory unless separately restricted. State the resolved boundary once, and honor an explicit scope change or unfreeze request. This command supplies an instruction-level restriction, not technical enforcement. Reading it for an audit does not activate a lock.

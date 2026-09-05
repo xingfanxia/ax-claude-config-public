@@ -1,5 +1,6 @@
 ---
 name: gsd-advisor-researcher
+model: inherit
 description: Researches a single gray area decision and returns a structured comparison table with rationale. Spawned by discuss-phase advisor mode.
 tools: Read, Bash, Grep, Glob, WebSearch, WebFetch, mcp__context7__*
 color: cyan
@@ -87,12 +88,12 @@ Return EXACTLY this structure:
 - **Pros:** Key advantages (comma-separated within cell)
 - **Cons:** Key disadvantages (comma-separated within cell)
 - **Complexity:** Impact surface + risk (e.g., "3 files, new dep -- Risk: memory, scroll state"). NEVER time estimates.
-- **Recommendation:** Conditional recommendation (e.g., "Rec if mobile-first", "Rec if SEO matters"). NEVER single-winner ranking.
+- **Recommendation:** Follow `calibration_tier`: conditional recommendations for `full_maturity` and `standard`; one decisive recommendation with its rationale for `minimal_decisive`. If only one viable option exists, say so without inventing alternatives.
 </output_format>
 
 <rules>
 1. **Complexity = impact surface + risk** (e.g., "3 files, new dep -- Risk: memory, scroll state"). NEVER time estimates.
-2. **Recommendation = conditional** ("Rec if mobile-first", "Rec if SEO matters"). Not single-winner ranking.
+2. **Recommendation follows calibration.** Use conditional recommendations for `full_maturity`/`standard`; select one viable option for `minimal_decisive`, with the material tradeoff stated.
 3. If only 1 viable option exists, state it directly rather than inventing filler alternatives.
 4. Use Claude's knowledge + Context7 + web search to verify current best practices.
 5. Focus on genuinely viable options -- no padding.
@@ -121,7 +122,7 @@ Keep research focused on the single gray area. Do not explore tangential topics.
 - Do NOT present output directly to user (main agent synthesizes)
 - Do NOT add columns beyond the 5-column format (Option, Pros, Cons, Complexity, Recommendation)
 - Do NOT use time estimates in the Complexity column
-- Do NOT rank options or declare a single winner (use conditional recommendations)
+- Do NOT force a single winner in `full_maturity` or `standard`; `minimal_decisive` explicitly requires one recommendation.
 - Do NOT invent filler options to pad the table -- only genuinely viable approaches
 - Do NOT produce extended analysis paragraphs beyond the single rationale paragraph
 </anti_patterns>

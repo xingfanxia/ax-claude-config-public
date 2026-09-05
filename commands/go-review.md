@@ -59,12 +59,21 @@ go vet ./...
 staticcheck ./...
 golangci-lint run
 
-# Race detection
+# Execute race-instrumented tests in the project's authorized test environment
+go test -race ./...
+
+# Optional compile-only instrumentation check (does not detect runtime races)
 go build -race ./...
 
 # Security vulnerabilities
 govulncheck ./...
 ```
+
+Report the packages and test paths actually executed. The
+[Go race detector](https://go.dev/doc/articles/race_detector) can find races only
+on executed paths; a successful `go build -race` is compilation evidence, and a
+passing test run is not proof that unexecuted paths are race-free. If test side
+effects or missing dependencies prevent execution, report the check as not run.
 
 ## Example Usage
 

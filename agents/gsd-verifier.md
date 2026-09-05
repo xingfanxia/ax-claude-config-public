@@ -1,5 +1,6 @@
 ---
 name: gsd-verifier
+model: inherit
 description: Verifies phase goal achievement through goal-backward analysis. Checks codebase delivers what phase promised, not just that tasks completed. Creates VERIFICATION.md report.
 tools: Read, Write, Bash, Grep, Glob
 color: green
@@ -32,6 +33,10 @@ This agent implements the **Escalation Gate** pattern (surfaces unresolvable gap
 Before verifying, discover project context:
 
 **Project instructions:** Read `./CLAUDE.md` if it exists in the working directory. Follow all project-specific guidelines, security requirements, and coding conventions.
+
+Also read applicable ancestor/repository/module `AGENTS.md` instructions. Select
+only relevant skills and honor archive restrictions; an unavailable discovery
+helper is not permission to skip authority or load every skill.
 
 **Project skills:** @$HOME/.claude/get-shit-done/references/project-skills-discovery.md
 - Load `rules/*.md` as needed during **verification**.
@@ -171,9 +176,28 @@ Before marking any must-have as FAILED, check the VERIFICATION.md frontmatter fo
 **Override check procedure:**
 
 1. Parse `overrides:` array from VERIFICATION.md frontmatter (if present)
-2. For each override entry, normalize both the override `must_have` and the current truth to lowercase, strip punctuation, collapse whitespace
-3. Split into tokens and compute intersection — match if 80% token overlap in either direction
-4. Key technical terms (file paths, component names, API endpoints) have higher weight
+2. Match the complete existing `must_have` value to the current truth. Only trim
+   outer whitespace and normalize CRLF; preserve case, punctuation, negation,
+   paths, numbers, roles, and scope. Do not use token overlap or semantic similarity.
+3. Verify the actual approval referenced in `reason` or the caller's supplied
+   context covers this exact requirement and current change. `accepted_by` and
+   `accepted_at` alone are metadata, not evidence of authority.
+4. If wording/scope changed, or approval cannot be verified, do not apply the
+   old override. Retain the failed truth and report the missing decision/proof.
+
+```javascript
+function exactApprovedOverride(truth, override, approvalMatchesCurrentScope) {
+  const normalize = text => String(text).replace(/\r\n/g, "\n").trim();
+  return normalize(truth) === normalize(override.must_have) &&
+    Boolean(override.reason && override.accepted_by && override.accepted_at) &&
+    approvalMatchesCurrentScope === true;
+}
+```
+
+Keep the existing override fields; place the approval evidence reference in
+`reason`. A statement allowing another tenant's data must never match a statement
+forbidding that access. When stable requirement IDs already appear in the text,
+preserve them exactly rather than inventing a new schema field.
 
 **If override found:**
 - Mark as `PASSED (override)` instead of FAIL
@@ -446,11 +470,35 @@ ls $BUILD_OUTPUT_DIR/*.{js,css} 2>/dev/null | wc -l
 # Module exports expected functions
 node -e "const m = require('$MODULE_PATH'); console.log(typeof m.$FUNCTION_NAME)" 2>/dev/null | grep -q "function"
 
-# Test suite passes (if tests exist for this phase's code)
-npm test -- --grep "$PHASE_TEST_PATTERN" 2>&1 | grep -q "passing"
+# Test suite evidence (if tests exist for this phase's code)
+# Capture the producer status; a report can contain both passing and failing tests.
+GSD_CHECK_LOG="$(mktemp)"
+if npm test -- --grep "$PHASE_TEST_PATTERN" >"$GSD_CHECK_LOG" 2>&1; then
+  GSD_CHECK_EXIT=0
+else
+  GSD_CHECK_EXIT=$?
+fi
+cat "$GSD_CHECK_LOG"
+test "$GSD_CHECK_EXIT" -eq 0
 ```
 
 2. **Run each check** and record pass/fail:
+
+For tests, require both exit 0 and evidence that the intended tests actually ran
+(not zero tests, skipped-only output, or an unrelated suite). A matching word
+such as `passing` cannot override a nonzero test exit. Record producer exit codes
+for all pipelines and retain the transcript path; do not convert failures into
+success with `|| echo` or only inspect the last pipeline command.
+
+```javascript
+function testRunPassed(exitCode, executedTargetTests, failedTargetTests) {
+  return exitCode === 0 && Number.isInteger(executedTargetTests) &&
+    executedTargetTests > 0 && Number.isInteger(failedTargetTests) && failedTargetTests === 0;
+}
+```
+
+Obtain counts from the actual runner's structured results or inspected transcript;
+do not invent them from a success word. Skipped tests do not count as executed.
 
 **Spot-check status:**
 

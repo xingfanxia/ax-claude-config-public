@@ -86,13 +86,25 @@ $ go build ./...
 File: internal/handler/api.go:42
 Error: cannot use x (type string) as type int
 
+Use a checked conversion instead of discarding the parsing error. This helper
+requires `fmt` and `strconv`:
+
 ```go
-// Changed
-count := params.Get("count")
-// To
-countStr := params.Get("count")
-count, _ := strconv.Atoi(countStr)
+func parseCount(raw string) (int, error) {
+    count, err := strconv.Atoi(raw)
+    if err != nil {
+        return 0, fmt.Errorf("invalid count: %w", err)
+    }
+    return count, nil
+}
 ```
+
+Call it from the handler's existing validation path and return the appropriate
+invalid-input response on error before using the count. Preserve the endpoint's
+specified behavior for missing, negative, and out-of-range values.
+
+[`strconv.Atoi`](https://pkg.go.dev/strconv#Atoi) returns a value and an error;
+compilation success does not validate malformed user input.
 
 ```bash
 $ go build ./...

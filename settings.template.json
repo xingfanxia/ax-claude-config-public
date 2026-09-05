@@ -264,15 +264,6 @@
         ]
       },
       {
-        "matcher": "tool == \"Task\"",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ~/.claude/scripts/hooks/enforce-subagent.js"
-          }
-        ]
-      },
-      {
         "matcher": "tool == \"Bash\" || tool == \"Edit\" || tool == \"Write\" || tool == \"Task\"",
         "hooks": [
           {
@@ -313,15 +304,6 @@
       }
     ],
     "PreToolUse": [
-      {
-        "matcher": "tool == \"Read\" || tool == \"Edit\"",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ~/.claude/scripts/hooks/enforce-subagent.js"
-          }
-        ]
-      },
       {
         "matcher": "Write|Edit",
         "hooks": [
@@ -414,15 +396,6 @@
           {
             "type": "command",
             "command": "/bin/sh -c '[ -x \"$HOME/.vibe-island/bin/vibe-island-bridge\" ] && exec \"$HOME/.vibe-island/bin/vibe-island-bridge\" --source claude; exit 0'"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/neat-freak-reminder.sh",
-            "timeout": 10
           }
         ]
       }

@@ -1,5 +1,6 @@
 ---
 name: gsd-framework-selector
+model: inherit
 description: Presents an interactive decision matrix to surface the right AI/LLM framework for the user's specific use case. Produces a scored recommendation with rationale. Spawned by /gsd-ai-integration-phase and /gsd-select-framework orchestrators.
 tools: Read, Bash, Grep, Glob, WebSearch, AskUserQuestion
 color: "#38BDF8"
@@ -113,6 +114,40 @@ Apply decision matrix from `ai-frameworks.md`:
 2. Score remaining 1-5 on each answered dimension
 3. Weight by user's stated priority
 4. Produce ranked top 3 — show only the recommendation, not the scoring table
+
+**Provider contract:** The existing downstream `model_provider` values are
+`OpenAI`, `Anthropic`, and `Model-agnostic`. Keep those values. A Google/Gemini
+selection uses the provider-neutral framework category `Model-agnostic` **plus**
+an explicit Google-only requirement in the existing `hard_constraints` array.
+That category does not authorize switching the user's provider. Carry the exact
+constraint into the recommendation, AI-SPEC, and downstream research context.
+Do not emit an unsupported `Google` enum or drop the selection.
+
+```javascript
+function normalizeProvider(selectedProvider, hardConstraints = []) {
+  const values = {
+    OpenAI: "OpenAI",
+    Anthropic: "Anthropic",
+    "Model-agnostic": "Model-agnostic",
+    Undecided: "Model-agnostic",
+    Google: "Model-agnostic",
+  };
+  if (!Object.hasOwn(values, selectedProvider)) {
+    throw new Error("Unrecognized provider selection; preserve it for clarification");
+  }
+  const constraints = [...hardConstraints];
+  if (selectedProvider === "Google") {
+    constraints.push("Provider must be Google (Gemini); do not substitute another provider.");
+  }
+  return {
+    model_provider: values[selectedProvider],
+    hard_constraints: [...new Set(constraints)],
+  };
+}
+```
+
+Map the displayed interview choice to the corresponding key above, then preserve
+both returned fields. Explain the required provider in the rationale when fixed.
 </scoring>
 
 <output_format>

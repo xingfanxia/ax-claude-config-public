@@ -1,7 +1,19 @@
 ---
-description: "Design completeness review for implementation plans. Rates 7 dimensions 0-10, detects AI slop, builds interaction state tables."
+description: Review implementation-plan design completeness across seven dimensions and relevant interaction states. Apply plan improvements only when requested.
 ---
 
-Run the /plan-design-review skill. Read and follow the instructions in `~/.claude/skills/plan-design-review/SKILL.md`.
+Use the installed `plan-design-review` skill when available, following the
+user's requested review or plan-edit scope. In a Claude installation its normal
+path is `~/.claude/skills/plan-design-review/SKILL.md`; the portable source is
+[AX-skills/plan-design-review](https://github.com/xingfanxia/AX-skills/tree/main/plan-design-review).
 
-This skill reviews a PLAN for design completeness — it does not review live sites or code. It rates 7 dimensions (information architecture, interaction states, user journey, AI slop risk, design system alignment, responsive/a11y, unresolved decisions) each on a 0-10 scale, then works to fix gaps before implementation begins.
+Review information architecture, interaction states, user journey, design
+specificity, design-system alignment, responsive/accessibility behavior, and
+unresolved decisions. Scores are optional diagnostics, not a seven-pass gate.
+Use applicable loading/empty/error/success/partial states to expose concrete
+gaps. This reviews a plan, not live sites or product code.
+
+For review-only requests, return findings. For requested plan improvements,
+apply clear reversible fixes and batch consequential choices with a
+recommendation. Continue independent work while awaiting input. Do not ask
+whether to perform the already requested review.

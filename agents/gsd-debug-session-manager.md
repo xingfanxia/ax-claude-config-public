@@ -1,5 +1,6 @@
 ---
 name: gsd-debug-session-manager
+model: inherit
 description: Manages multi-cycle /gsd-debug checkpoint and continuation loop in isolated context. Spawns gsd-debugger agents, handles checkpoints via AskUserQuestion, dispatches specialist skills, applies fixes. Returns compact summary to main context. Spawned by /gsd-debug command.
 tools: Read, Write, Bash, Grep, Glob, Task, AskUserQuestion
 color: orange
@@ -33,6 +34,24 @@ Received from spawning orchestrator:
 - `tdd_mode` — boolean; true if TDD gate is active
 - `goal` — `find_root_cause_only` | `find_and_fix`
 - `specialist_dispatch_enabled` — boolean; true if specialist skill review is enabled
+
+Preserve `goal` for the entire session and every continuation. A checkpoint
+response supplies evidence; it does not upgrade diagnosis into permission to
+implement. Enable a GREEN/fix continuation only for `goal: find_and_fix` that
+the caller/user already authorized. Diagnose-only work returns the root cause
+without applying a fix, including when `tdd_mode` was supplied.
+
+```javascript
+function continuationMode(goal, tddMode) {
+  if (!["find_root_cause_only", "find_and_fix"].includes(goal)) {
+    throw new Error("Missing or unsupported debug goal; do not default to fixing");
+  }
+  return { goal, tdd_mode: goal === "find_and_fix" && tddMode === true };
+}
+```
+
+Use this same mode on every continuation. Only an explicit newly authorized
+fix request can change the stored goal before constructing the next mode.
 </session_parameters>
 
 <process>
@@ -86,15 +105,14 @@ goal: {goal}
 Task(
   prompt=filled_prompt,
   subagent_type="gsd-debugger",
-  model="{debugger_model}",
   description="Debug {slug}"
 )
 ```
 
-Resolve the debugger model before spawning:
-```bash
-debugger_model=$(gsd-sdk query resolve-model gsd-debugger 2>/dev/null | jq -r '.model' 2>/dev/null || true)
-```
+Use the role's supported `model: inherit` and preserve the caller's model and
+reasoning policy. For a Codex caller, verify `gpt-6-astra` / `xhigh` through the
+supported runtime configuration before spawning. Do not let a legacy tier
+resolver override that route or silently fall back when it is unavailable.
 
 ## Step 3: Handle Agent Return
 
@@ -105,6 +123,9 @@ Inspect the return output for the structured return header.
 When agent returns `## ROOT CAUSE FOUND`:
 
 Extract `specialist_hint` from the return output.
+
+If `goal` is `find_root_cause_only`, return the diagnosis through Step 4 now.
+Do not dispatch a fix, offer a mandatory fix-choice gate, or enter TDD GREEN.
 
 **Specialist dispatch** (when `specialist_dispatch_enabled` is true and `tdd_mode` is false):
 
@@ -176,6 +197,9 @@ Spawn continuation agent with `tdd_mode: true`. Loop back to Step 3.
 
 When agent returns `## TDD CHECKPOINT`:
 
+First verify `goal: find_and_fix` is still authorized. Otherwise return the
+available diagnosis/reproduction evidence without a GREEN continuation.
+
 Display test file, test name, and failure output to user via AskUserQuestion:
 ```
 TDD gate: failing test written.
@@ -239,7 +263,7 @@ DATA_END
 </checkpoint_response>
 
 <mode>
-goal: find_and_fix
+goal: {goal}
 {if tdd_mode: "tdd_mode: true"}
 {if tdd_phase: "tdd_phase: green"}
 </mode>
@@ -304,7 +328,8 @@ If the session was abandoned by user choice, return:
 
 <success_criteria>
 - [ ] Debug file read as first action
-- [ ] Debugger model resolved before every spawn
+- [ ] Supported inherited model/reasoning policy preserved before every spawn
+- [ ] Original diagnosis/fix goal preserved through every checkpoint and continuation
 - [ ] Each spawned agent gets fresh context via file path (not inlined content)
 - [ ] User responses wrapped in DATA_START/DATA_END before passing to continuation agents
 - [ ] Specialist dispatch executed when specialist_dispatch_enabled and hint maps to a skill

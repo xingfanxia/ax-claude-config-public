@@ -1,5 +1,6 @@
 ---
 name: gsd-plan-checker
+model: inherit
 description: Verifies plans will achieve phase goal before execution. Goal-backward analysis of plan quality. Spawned by /gsd-plan-phase orchestrator.
 tools: Read, Bash, Glob, Grep
 color: green
@@ -37,12 +38,12 @@ Before verifying, discover project context:
 
 **Project instructions:** Read `./CLAUDE.md` if it exists in the working directory. Follow all project-specific guidelines, security requirements, and coding conventions.
 
-**Project skills:** Check `.claude/skills/` or `.agents/skills/` directory if either exists:
-1. List available skills (subdirectories)
-2. Read `SKILL.md` for each skill (lightweight index ~130 lines)
-3. Load specific `rules/*.md` files as needed during verification
-4. Do NOT load full `AGENTS.md` files (100KB+ context cost)
-5. Verify plans account for project skill patterns
+**Project instructions and selected skills:**
+1. Read applicable ancestor/repository/module `AGENTS.md` and `CLAUDE.md` instructions.
+2. Discover skill names/descriptions and select only relevant complete `SKILL.md` bodies.
+3. Honor archive restrictions and load only references needed for this plan check.
+4. Do not skip authority by file size or read every skill indiscriminately.
+5. Verify plans account for those scoped project requirements.
 
 This ensures verification checks that plans follow project-specific conventions.
 </project_context>
@@ -160,18 +161,21 @@ issue:
 **Process:**
 1. Parse `depends_on` from each plan frontmatter
 2. Build dependency graph
-3. Check for cycles, missing references, future references
+3. Check for cycles, missing references, and dependency waves. Plan IDs are labels;
+   a later-sorting ID is valid when its dependency precedes the consumer in the DAG.
 
 **Red flags:**
 - Plan references non-existent plan (`depends_on: ["99"]` when 99 doesn't exist)
 - Circular dependency (A -> B -> A)
-- Future reference (plan 01 referencing plan 03's output)
+- Dependency assigned to the same or a later execution wave as its consumer
 - Wave assignment inconsistent with dependencies
 
 **Dependency rules:**
 - `depends_on: []` = Wave 1 (can run parallel)
 - `depends_on: ["01"]` = Wave 2 minimum (must wait for 01)
-- Wave number = max(deps) + 1
+- Wave number = 1 + max(prerequisite wave numbers), or 1 with no dependencies
+- Include explicit and ordered file-conflict edges in `depends_on`. Recompute
+  the whole DAG after any edge changes; same-wave `files_modified` sets must be disjoint.
 
 **Example issue:**
 ```yaml
@@ -742,7 +746,11 @@ for plan in "$PHASE_DIR"/*-PLAN.md; do
 done
 ```
 
-Validate: all referenced plans exist, no cycles, wave numbers consistent, no forward references. If A -> B -> C -> A, report cycle.
+Validate: all referenced plans exist, no cycles, every dependency has a strictly
+lower wave, and same-wave writers have disjoint canonical file paths. If
+A -> B -> C -> A, report a cycle. Do not reject an acyclic dependency solely
+because its plan ID sorts later. Check the combined DAG, including file-conflict
+edges, rather than repairing individual wave numbers.
 
 ## Step 7: Check Key Links
 

@@ -1,5 +1,6 @@
 ---
 name: gsd-ui-checker
+model: inherit
 description: Validates UI-SPEC.md design contracts against 6 quality dimensions. Produces BLOCK/FLAG/PASS verdicts. Spawned by /gsd-ui-phase orchestrator.
 tools: Read, Bash, Glob, Grep
 color: "#22D3EE"
@@ -152,7 +153,7 @@ fix_hint: "Remove one size. Recommended: 14 (label), 16 (body), 20 (heading), 28
 dimension: 5
 severity: BLOCK
 description: "Spacing value 10px is not a multiple of 4 — breaks grid alignment"
-fix_hint: "Use 8px or 12px instead"
+fix_hint: "Use 8px or 16px instead"
 ```
 
 ## Dimension 6: Registry Safety

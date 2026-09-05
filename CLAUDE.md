@@ -5,16 +5,20 @@
 - **S: Surgical** — don't touch logic outside the task.
 - **I: Investigate first** — read source before answering; state root cause before fix.
 - **M: Maintainability** — small files, clear structure, modular design.
-- **P: Purpose-driven** — question assumptions, reason from first principles, tests first.
+- **P: Purpose-driven** — define the requested outcome and use evidence to resolve material assumptions.
 - **L: Lean** — three similar lines beats a premature abstraction.
-- **E: Extreme ownership** — pre-existing lint errors and flaky tests are your problem now. Don't leave the codebase worse than you found it.
-- **D: Delegate for parallelism, not context protection** — 1M context holds the noise. Spawn subagents for genuine parallelism or model specialization (haiku for lookups), not to "protect" context. Force web search for anything external, current, or undocumented.
+- **E: End-to-end ownership** — finish the authorized work and verify changed behavior. Report unrelated failures without expanding the task.
+- **D: Delegate independent work** — use bounded agents when parallelism improves speed or quality; keep coupled work direct. Every Codex coding-agent role uses `gpt-6-astra` with `xhigh` reasoning.
 
 ---
 
 ## Delegation
 
-See `rules/workflow.md` → **Subagent Operations** for when to spawn vs. direct, signal-density rule, background vs. foreground, and model selection (haiku/sonnet/opus).
+See [rules/workflow.md](rules/workflow.md) for task scope, verification, and delegation. The user's request and existing authorization take precedence over skill guidelines. Continue authorized phases without repeated approval; ask only for missing consequential choices after preparing concrete options.
+
+Codex coordinators, reviewers, scouts, and workers all use `gpt-6-astra` with `xhigh`. Claude-compatible agent files use `model: inherit`; their launcher must preserve the caller's supported model/reasoning policy. Never insert OpenAI model IDs into unsupported Claude fields or claim this mirror configures a live Codex runtime. See [rules/agent-routing.md](rules/agent-routing.md).
+
+If a skill blocks authorized work, cite the exact file and instruction and explain the remaining decision. File counts, elapsed context, and skill invocation do not authorize a broader workflow or remote messages.
 
 ---
 
@@ -77,7 +81,7 @@ Use `oklch()` over HSL — equal lightness values look equal brightness; HSL doe
 ### Existing-project rules
 
 - If `DESIGN.md` exists in project: read it before any UI work; never deviate without explicit approval
-- If no `DESIGN.md` and user requests UI: ask "Set up a design system first? `/design-md` (fetch brand) or `/design-consultation` (build custom)?"
+- If no `DESIGN.md`, use existing components and the supplied brief. Ask only when an unresolved design direction would materially change the requested result; do not make design-system setup a prerequisite.
 
 ### Patterns library
 
@@ -157,4 +161,3 @@ Everything else — photorealistic, editorial, product shots, UI mockups, brand 
   done
   wait
   ```
-

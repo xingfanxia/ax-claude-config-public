@@ -1,3 +1,3 @@
-Activate guard mode: combined /careful (destructive command protection) + /freeze (directory-scoped edit restriction). Maximum safety for production work. See skills/guard/SKILL.md for full rules.
+When the user requests guard mode, combine careful handling of destructive operations with a directory edit boundary. Reuse a supplied directory and existing authorization; ask for the directory only if missing or ambiguous. Read the installed `guard`, `freeze`, and `careful` skills when available, without installing missing packages.
 
-Ask which directory to lock to, then confirm both protections are active.
+Resolve the allowed directory and mutation targets through symlinks, including the nearest existing ancestor for a new path. Apply the boundary to file tools, shell writes, generated output, and delegated writers. State the active directory and destructive-action checks once. These are instruction-level protections, not a technical sandbox. Reading this command for an audit does not activate them. Unfreeze removes only the edit boundary; disabling guard removes both protections.

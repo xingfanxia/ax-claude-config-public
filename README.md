@@ -18,7 +18,9 @@ A curated, sanitized public mirror of [@xingfanxia](https://github.com/xingfanxi
 
 Changes flow private → public via `~/.claude/scripts/sync-public.sh` with a fail-closed two-tier audit (Tier 1: identity-term grep; Tier 2: gitleaks). The public repo is a **one-way mirror** — edits made directly here will be clobbered on the next sync.
 
-Workflow lives in `commands/publish-public.md` (the `/publish-public` slash command in Claude Code).
+Workflow lives in `commands/publish-public.md` (the `/publish-public` slash command in Claude Code). Local changes to this mirror must be reconciled with the maintained source before a later sync; editing the mirror does not change an installed runtime.
+
+The workflow adapters follow the portable [AX-skills](https://github.com/xingfanxia/AX-skills) contracts. [Agent routing](rules/agent-routing.md) records AX's uniform Codex `gpt-6-astra` / `xhigh` policy and the limits of Claude-compatible `model: inherit` metadata. The template omits mandatory subagent enforcement, automatic tidy reminders, and automatic grind activation. Their hook scripts remain reference assets; inspect their behavior before an explicitly requested setup. Permission and safety configuration are unchanged.
 
 ## License
 

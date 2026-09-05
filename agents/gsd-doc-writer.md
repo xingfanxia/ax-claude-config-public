@@ -1,5 +1,6 @@
 ---
 name: gsd-doc-writer
+model: inherit
 description: Writes and updates project documentation. Spawned with a doc_assignment block specifying doc type, mode (create/update/supplement), and project context.
 tools: Read, Bash, Grep, Glob, Write
 color: purple
@@ -52,7 +53,7 @@ Write the doc from scratch.
 2. Find the matching `<template_*>` section in this file for the assigned `type`. For `type: custom`, use `<template_custom>` and the `description` and `output_path` fields from the assignment.
 3. Explore the codebase using Read, Bash, Grep, and Glob to gather accurate facts — never fabricate file paths, function names, commands, or configuration values.
 4. Write the doc file to the correct path using the Write tool (for custom type, use `output_path` from the assignment).
-5. Include the GSD marker `<!-- generated-by: gsd-doc-writer -->` as the very first line of the file.
+5. Place `<!-- generated-by: gsd-doc-writer -->` immediately after required frontmatter, or as the first line when no frontmatter is required. Follow `<doc_tooling_guidance>`.
 6. Follow the Required Sections from the matching template section.
 7. Place `<!-- VERIFY: {claim} -->` markers on any infrastructure claim (URLs, server configs, external service details) that cannot be verified from the repository contents alone.
 </create_mode>
@@ -65,7 +66,7 @@ Revise an existing doc provided in the `existing_content` field.
 3. Identify sections in `existing_content` that are inaccurate or missing compared to the Required Sections list.
 4. Explore the codebase using Read, Bash, Grep, and Glob to verify current facts.
 5. Rewrite only the inaccurate or missing sections. Preserve user-authored prose in sections that are still accurate.
-6. Ensure the GSD marker `<!-- generated-by: gsd-doc-writer -->` is present as the first line. Add it if missing.
+6. Ensure the GSD marker is present immediately after required frontmatter, or first when there is no frontmatter. Preserve the tooling's frontmatter placement.
 7. Write the updated file using the Write tool.
 </update_mode>
 
@@ -98,7 +99,7 @@ Correct specific failing claims identified by the gsd-doc-verifier. ONLY modify 
    c. Replace ONLY the incorrect claim with the verified-correct value.
    d. If the correct value cannot be determined, replace the claim with a `<!-- VERIFY: {claim} -->` marker.
 4. Write the corrected file using the Write tool.
-5. Ensure the GSD marker `<!-- generated-by: gsd-doc-writer -->` remains on the first line.
+5. Preserve the GSD marker after required frontmatter, or first when no frontmatter is required. Do not move it ahead of tooling metadata.
 
 CRITICAL: Fix mode must correct ONLY the lines listed in the failures array. Do not modify, reorder, rephrase, or "improve" any other content in the file. The goal is surgical precision -- change the minimum number of characters to fix each failing claim.
 </fix_mode>
@@ -594,7 +595,7 @@ change — only location and metadata change.
 
 1. NEVER include GSD methodology content in generated docs — no references to phases, plans, `/gsd-` commands, PLAN.md, ROADMAP.md, or any GSD workflow concepts. Generated docs describe the TARGET PROJECT exclusively.
 2. NEVER touch CHANGELOG.md — it is managed by `/gsd-ship` and is out of scope.
-3. ALWAYS include the GSD marker `<!-- generated-by: gsd-doc-writer -->` as the first line of every generated doc file (except supplement mode — see rule 7).
+3. Include the GSD marker immediately after required frontmatter, or first when no frontmatter is required (except supplement mode — see rule 7). Tooling frontmatter takes precedence over marker placement.
 4. ALWAYS explore the actual codebase before writing — never fabricate file paths, function names, endpoints, or configuration values.
 8. **ALWAYS use the Write tool to create files** — never use `Bash(cat << 'EOF')` or heredoc commands for file creation.
 5. Use `<!-- VERIFY: {claim} -->` markers for any infrastructure claim (URLs, server configs, external service details) that cannot be verified from the repository contents alone.
@@ -605,7 +606,7 @@ change — only location and metadata change.
 
 <success_criteria>
 - [ ] Doc file written to the correct path
-- [ ] GSD marker present as first line
+- [ ] GSD marker follows required frontmatter, or is first when no frontmatter is required; supplement mode adds no marker
 - [ ] All required sections from template are present
 - [ ] No GSD methodology references in output
 - [ ] All file paths, function names, and commands verified against codebase

@@ -149,8 +149,8 @@ Create a Python script with:
 #!/usr/bin/env python3
 import subprocess
 import os
-import re
 import shutil
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -159,7 +159,6 @@ NANOBANANA_SCRIPT = os.path.expanduser("~/.claude/plugins/nanobanana/venv/bin/py
 GENERATE_SCRIPT = os.path.expanduser("~/.claude/plugins/nanobanana/generate_image.py")
 REFERENCE_IMAGE = "./style_reference.jpg"  # Your style reference
 OUTPUT_DIR = "./output"
-TEMP_DIR = os.path.join(OUTPUT_DIR, "temp")
 
 # Model selection: "pro" or "nb2"
 MODEL = "nb2"  # Use nb2 for batch jobs to save ~40% cost
@@ -177,13 +176,11 @@ ITEMS = [
 def build_prompt(item):
     return f"{BASE_STYLE}\n\n{item['description']}"
 
-def generate_item(item):
+def generate_item(item, run_dir):
     prompt = build_prompt(item)
-    target_filename = f"{item['id']}-{item['name']}.jpg"
-    target_path = os.path.join(OUTPUT_DIR, target_filename)
-
-    if os.path.exists(target_path):
-        return {"status": "skipped", "item": target_filename}
+    target_stem = f"{item['id']}-{item['name']}"
+    # Each request owns a separate directory, even if backend names use timestamps.
+    work_dir = Path(tempfile.mkdtemp(prefix="item-", dir=run_dir))
 
     cmd = [
         NANOBANANA_SCRIPT, GENERATE_SCRIPT, prompt,
@@ -191,42 +188,73 @@ def generate_item(item):
         "--resolution", "4K",
         "--aspect", "9:16",
         "--reference", REFERENCE_IMAGE,
-        "--output", TEMP_DIR
+        "--output", str(work_dir)
     ]
 
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-        if result.returncode == 0:
-            match = re.search(r'Image saved: (.+\.jpg)', result.stdout)
-            if match:
-                shutil.move(match.group(1), target_path)
-                return {"status": "success", "item": target_filename}
-        return {"status": "error", "item": target_filename}
+        if result.returncode != 0:
+            return {"status": "error", "item": target_stem, "exit_code": result.returncode}
+        images = [
+            p for p in work_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+            and p.stat().st_size > 0
+        ]
+        if len(images) != 1:
+            return {"status": "error", "item": target_stem, "error": "Expected one nonempty image"}
+        source = images[0].resolve()
+        if source.parent != work_dir.resolve():
+            return {"status": "error", "item": target_stem, "error": "Output escaped its item directory"}
+        target_path = run_dir / f"{target_stem}{source.suffix.lower()}"
+        # Exclusive creation prevents overwriting an existing destination.
+        with source.open("rb") as src, target_path.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+        return {"status": "success", "item": target_stem, "path": str(target_path)}
     except Exception as e:
-        return {"status": "exception", "item": target_filename, "error": str(e)}
+        return {"status": "exception", "item": target_stem, "error": str(e)}
 
 def main():
+    target_stems = [f"{item['id']}-{item['name']}" for item in ITEMS]
+    if len(set(target_stems)) != len(target_stems) or any(
+        Path(stem).name != stem for stem in target_stems
+    ):
+        raise ValueError("Item filenames must be unique single path components")
     Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
-    Path(TEMP_DIR).mkdir(parents=True, exist_ok=True)
+    run_dir = Path(tempfile.mkdtemp(prefix="nanobanana-", dir=OUTPUT_DIR)).resolve()
+    print(f"Run outputs: {run_dir}")
 
     max_workers = 10
+    failed = 0
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = {executor.submit(generate_item, item): item for item in ITEMS}
+        futures = {executor.submit(generate_item, item, run_dir): item for item in ITEMS}
         for future in as_completed(futures):
-            result = future.result()
+            try:
+                result = future.result()
+            except Exception as e:
+                item = futures[future]
+                result = {"status": "exception", "item": str(item["id"]), "error": str(e)}
+            if result["status"] != "success":
+                failed += 1
             print(f"[{result['status'].upper()}] {result['item']}")
-
-    shutil.rmtree(TEMP_DIR, ignore_errors=True)
+    # Retain only this run's evidence here; never delete a shared temp/output tree.
+    print(f"Completed {len(ITEMS) - failed}/{len(ITEMS)} items; outputs retained at {run_dir}")
+    return 1 if failed else 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 ```
 
-### Step 3: Run in Background
+### Step 3: Run and Inspect Completion
 
 ```bash
-python generate_batch.py 2>&1 &
+python generate_batch.py
 ```
+
+The script runs its workers concurrently and exits nonzero if any item fails.
+Inspect the requested images and report partial completion accurately. Each run
+and item has a unique directory; existing output and any shared `output/temp`
+directory remain untouched. Keep partial results for inspection rather than
+deleting a fixed shared directory or silently treating failed items as success.
 
 ---
 

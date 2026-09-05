@@ -20,9 +20,11 @@ Validate at system boundaries with Zod (or equivalent). Trust internal code.
 | Test-only methods in production classes | Move cleanup to test utilities |
 | Mock without understanding dependencies | Understand what you're isolating first, mock minimally |
 | Incomplete mocks | Mirror real API response shape completely |
-| Tests written after implementation | TDD — write the failing test first, then implement |
+| Tests that repeat implementation | Verify observable behavior or a failure mode |
 
 **Mocks are tools to isolate, not things to test.** If your test only proves the mock exists, it proves nothing.
+
+For dependent work, a compact `[step] → verify: [check]` plan can make acceptance clear. Run required checks and tests appropriate to the changed behavior. Reuse passing results until the diff or unresolved risk changes; do not add generic coverage targets or test scaffolding for low-impact reversible edits.
 
 ## Security
 
