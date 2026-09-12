@@ -119,7 +119,7 @@ Component templates, slide engines, device frames, animation timing, dark-mode t
 
 ## Image Generation Routing
 
-**Default: `gpt-image`.** For any image-generation request (user-facing or your own), reach for `gpt-image` first. Azure-contracted compute (10 RPM on `gpt-image-2-1`) is the preferred path; the skill auto-falls back to OpenAI direct on rate-limit.
+**Default: `gpt-image`.** For any image-generation request (user-facing or your own), reach for `gpt-image` first. Azure GPT Image 2.5 Sunburst is the quality default for finished artwork; `--variant flare` favors fast drafts. The skill uses the other 2.5 variant as HTTP 429 fallback for generation and edits.
 
 Only route to `nanobanana` when one of these is true:
 
@@ -139,9 +139,9 @@ Everything else — photorealistic, editorial, product shots, UI mockups, brand 
 
 **Format** — `gpt-image` defaults to JPG (~75% smaller). Use `--format png` only for transparency or pixel-exact graphics. `nanobanana` outputs PNG; post-process with `sips -s format jpeg -s formatOptions 85 in.png --out out.jpg` unless transparency is needed.
 
-**Parallel generation (batch speedup)** — single-request latency is ~100s/image for GPT Image 2 and ~30-50s/image for Nano Banana, so batch wall time scales with concurrency up to that floor.
+**Parallel generation (batch speedup)** — single-request latency varies by model, quality and image size, so batch wall time scales with concurrency up to that floor.
 
-- **`gpt-image` with same prompt × N**: use `--n N` (built-in ThreadPoolExecutor, default `--concurrency 5`). 3 images run in ~100s parallel vs ~300s serial.
+- **`gpt-image` with same prompt × N**: use `--n N` (built-in ThreadPoolExecutor, default `--concurrency 5`). Concurrency can reduce batch wall time; compare the actual quality and dimensions.
 - **Different prompts (either skill)**: shell-level backgrounding. Each invocation runs independently:
   ```bash
   ~/.claude/skills/gpt-image/generate.py "prompt A" --name a &
